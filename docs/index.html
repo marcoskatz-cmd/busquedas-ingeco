@@ -134,8 +134,9 @@
     <ul class="lista req">
       <li>Ingeniero/a Industrial.</li>
       <li>Experiencia en mantenimiento, idealmente de maquinaria pesada o industrial.</li>
-      <li>Liderazgo, orden y ganas de mejorar procesos.</li>
-      <li>Carnet de conducir y disponibilidad full time en Tucumán.</li>
+      <li>Capacidad para liderar equipos y gestionar por indicadores.</li>
+      <li>Manejo de herramientas digitales; se valora el uso de inteligencia artificial.</li>
+      <li>Disponibilidad full time en Tucumán.</li>
     </ul>
   </section>
 
@@ -180,8 +181,23 @@
       <div class="campo"><span class="rotulo">¿Trabajaste con maquinaria pesada o equipos viales?</span>
         <div class="chips" data-campo="pesados"><button type="button">Sí</button><button type="button">No</button></div></div>
 
-      <div class="campo"><span class="rotulo">¿Tenés carnet de conducir?</span>
-        <div class="chips" data-campo="carnet"><button type="button">Sí</button><button type="button">No</button></div></div>
+      <div class="campo"><span class="rotulo">¿Usás herramientas de inteligencia artificial en tu trabajo?</span>
+        <div class="chips" data-campo="usoIa"><button type="button">Sí, a diario</button><button type="button">Sí, a veces</button><button type="button">No</button></div></div>
+
+      <div id="bloqueIa" hidden>
+        <div class="campo"><span class="rotulo">¿Cuáles? <span class="opcional">(podés marcar varias)</span></span>
+          <div class="chips" data-campo="herramientasIa" data-multi="1">
+            <button type="button">ChatGPT</button><button type="button">Claude</button><button type="button">Gemini</button><button type="button">Microsoft Copilot</button><button type="button">Otra</button>
+          </div></div>
+        <div class="campo" id="campoIaOtra" hidden>
+          <label for="iaOtra">¿Cuál otra?</label>
+          <input type="text" id="iaOtra" maxlength="80">
+        </div>
+        <div class="campo">
+          <label for="iaParaQue">¿Para qué la usás en tu trabajo?</label>
+          <textarea id="iaParaQue" maxlength="400" placeholder="Ej.: planes de mantenimiento, análisis de fallas, informes, planillas…"></textarea>
+        </div>
+      </div>
 
       <div class="campo"><span class="rotulo">Tu CV</span>
         <label class="archivo" id="cajaCv">
@@ -227,7 +243,7 @@
   <details class="como">
     <summary>¿Cómo me postulo?</summary>
     <ol>
-      <li>Completá tus datos y tocá una opción en cada pregunta.</li>
+      <li>Completá tus datos y tocá una opción en cada pregunta (en la de herramientas de IA podés marcar varias).</li>
       <li>Adjuntá tu CV en PDF (si lo tenés en Word: Archivo → Guardar como → PDF).</li>
       <li>Marcá la casilla de datos y tocá <b>Enviar postulación</b>. El botón se activa cuando está todo completo y abajo te dice qué falta.</li>
       <li>Vas a ver un tilde verde cuando llegó. Si da error, esperá un minuto y probá de nuevo: no se pierde lo que escribiste.</li>
@@ -247,21 +263,36 @@
   var elegido = {};
   var cv = null; // { nombre, base64, tamano }
   var BORRADOR = 'ingeco_postulacion_' + PUESTO;
-  var CAMPOS_TEXTO = ['nombre', 'celular', 'email', 'linkedin', 'mensaje'];
+  var CAMPOS_TEXTO = ['nombre', 'celular', 'email', 'linkedin', 'mensaje', 'iaOtra', 'iaParaQue'];
 
   // --- Botones de opción ---
   document.querySelectorAll('.chips').forEach(function (grupo) {
     var campo = grupo.dataset.campo;
+    var multi = !!grupo.dataset.multi;
+    if (multi) elegido[campo] = [];
     grupo.querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () {
-        grupo.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
-        b.setAttribute('aria-pressed', 'true');
-        elegido[campo] = b.textContent;
-        guardarBorrador(); revisar();
+        if (multi) {
+          var on = b.getAttribute('aria-pressed') !== 'true';
+          b.setAttribute('aria-pressed', String(on));
+          elegido[campo] = Array.prototype.filter.call(grupo.querySelectorAll('button'), function (x) {
+            return x.getAttribute('aria-pressed') === 'true'; }).map(function (x) { return x.textContent; });
+        } else {
+          grupo.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+          b.setAttribute('aria-pressed', 'true');
+          elegido[campo] = b.textContent;
+        }
+        mostrarIa(); guardarBorrador(); revisar();
       });
     });
   });
+
+  function usaIa() { return elegido.usoIa && elegido.usoIa !== 'No'; }
+  function mostrarIa() {
+    $('bloqueIa').hidden = !usaIa();
+    $('campoIaOtra').hidden = !(usaIa() && elegido.herramientasIa.indexOf('Otra') >= 0);
+  }
 
   // --- Validaciones ---
   function celular10() {
@@ -299,6 +330,7 @@
     $(c).addEventListener('blur', function () { tocado[c] = true; pista(c); });
   });
   $('mensaje').addEventListener('input', guardarBorrador);
+  ['iaOtra', 'iaParaQue'].forEach(function (c) { $(c).addEventListener('input', function () { guardarBorrador(); revisar(); }); });
   $('acepta').addEventListener('change', revisar);
 
   // --- CV ---
@@ -327,13 +359,18 @@
   });
 
   // --- Qué falta ---
-  var NOMBRES = { zona: 'dónde vivís', formacion: 'formación', experiencia: 'experiencia', pesados: 'maquinaria pesada', carnet: 'carnet' };
+  var NOMBRES = { zona: 'dónde vivís', formacion: 'formación', experiencia: 'experiencia', pesados: 'maquinaria pesada', usoIa: 'uso de IA' };
   function faltantes() {
     var f = [];
     if (reglas.nombre()) f.push('nombre y apellido');
     if (reglas.celular()) f.push('celular');
     if (reglas.email()) f.push('mail');
     Object.keys(NOMBRES).forEach(function (k) { if (!elegido[k]) f.push(NOMBRES[k]); });
+    if (usaIa()) {
+      if (!elegido.herramientasIa.length) f.push('qué herramientas de IA usás');
+      else if (elegido.herramientasIa.indexOf('Otra') >= 0 && $('iaOtra').value.trim().length < 2) f.push('cuál es la otra herramienta de IA');
+      if ($('iaParaQue').value.trim().length < 10) f.push('para qué usás la IA');
+    }
     if (!cv) f.push('CV en PDF');
     if (reglas.linkedin()) f.push('link de LinkedIn válido');
     if (!$('acepta').checked) f.push('aceptar el uso de datos');
@@ -359,8 +396,9 @@
       var b = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); if (!b) return;
       CAMPOS_TEXTO.forEach(function (c) { if (b[c]) { $(c).value = b[c]; tocado[c] = true; } });
       Object.keys(b.elegido || {}).forEach(function (k) {
+        var valor = b.elegido[k];
         document.querySelectorAll('.chips[data-campo="' + k + '"] button').forEach(function (btn) {
-          if (btn.textContent === b.elegido[k]) btn.click();
+          if (Array.isArray(valor) ? valor.indexOf(btn.textContent) >= 0 : btn.textContent === valor) btn.click();
         });
       });
       Object.keys(reglas).forEach(pista);
@@ -378,7 +416,8 @@
       accion: 'postular', puesto: PUESTO,
       nombre: $('nombre').value, celular: $('celular').value, email: $('email').value,
       zona: elegido.zona, formacion: elegido.formacion, experiencia: elegido.experiencia,
-      pesados: elegido.pesados, carnet: elegido.carnet,
+      pesados: elegido.pesados, usoIa: elegido.usoIa,
+      herramientasIa: usaIa() ? elegido.herramientasIa : [], iaOtra: $('iaOtra').value, iaParaQue: usaIa() ? $('iaParaQue').value : '',
       linkedin: $('linkedin').value, mensaje: $('mensaje').value,
       acepta: $('acepta').checked, cv: cv.base64,
       web: $('web').value, segundos: Math.round((Date.now() - inicio) / 1000)

@@ -19,16 +19,21 @@ var OPCIONES = {
   formacion: ['Ingeniero/a industrial recibido/a', 'Estudiante avanzado/a de Ing. Industrial', 'Otra ingeniería', 'Otra formación'],
   experiencia: ['Sin experiencia', 'Menos de 2 años', '2 a 5 años', 'Más de 5 años'],
   pesados: ['Sí', 'No'],
-  carnet: ['Sí', 'No']
+  usoIa: ['Sí, a diario', 'Sí, a veces', 'No']
 };
+var HERRAMIENTAS_IA = ['ChatGPT', 'Claude', 'Gemini', 'Microsoft Copilot', 'Otra'];
 
 var ESTADOS = ['Nueva', 'Revisada', 'Entrevista', 'Descartada', 'Contratada'];
 
 var COLUMNAS = ['FECHA', 'PUESTO', 'NOMBRE Y APELLIDO', 'CELULAR', 'EMAIL', 'ZONA', 'FORMACIÓN',
-  'EXPERIENCIA EN MANTENIMIENTO', 'EQUIPOS PESADOS', 'CARNET', 'LINKEDIN', 'MENSAJE', 'CV', 'ESTADO', 'NOTAS'];
+  'EXPERIENCIA EN MANTENIMIENTO', 'EQUIPOS PESADOS', 'USO DE IA', 'HERRAMIENTAS DE IA', 'PARA QUÉ USA IA',
+  'LINKEDIN', 'MENSAJE', 'CV', 'ESTADO', 'NOTAS'];
+var ANCHOS = [140, 230, 200, 150, 220, 180, 230, 170, 110, 110, 190, 320, 200, 320, 80, 110, 220];
+var COL = {}; COLUMNAS.forEach(function (c, i) { COL[c] = i + 1; });
 
 var MAX_CV_BYTES = 5 * 1024 * 1024;
-var TOPE_DIARIO = 300; // freno contra envíos automáticos
+var TOPE_DIARIO = 150; // freno contra envíos automáticos (150 × 5 MB como máximo por día)
+var NOMBRE_PRUEBA = 'PRUEBA Sistema (borrar)';
 
 function doGet() {
   return json_({ ok: true, servicio: 'busquedas-ingeco' });
@@ -44,6 +49,7 @@ function doPost(e) {
   try {
     if (datos.accion === 'ping') return json_({ ok: true });
     if (datos.accion === 'postular') return json_(postular_(datos));
+    if (datos.accion === 'probar') return json_(probar_(datos));
     return json_({ ok: false, error: 'Acción desconocida.' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -69,6 +75,7 @@ function postular_(d) {
   lock.waitLock(20000);
   try {
     var hoja = SpreadsheetApp.openById(cfg.sheetId).getSheetByName('Postulaciones');
+    alinearPlanilla_(hoja, cfg);
     var notas = repetida_(hoja, p);
 
     var carpeta = carpetaPuesto_(cfg.folderId, PUESTOS[p.puesto]);
@@ -76,17 +83,36 @@ function postular_(d) {
     var nombreArchivo = p.nombre + ' - CV - ' + Utilities.formatDate(fecha, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd HH.mm') + '.pdf';
     var archivo = carpeta.createFile(Utilities.newBlob(p.cvBytes, 'application/pdf', nombreArchivo));
 
-    var fila = [fecha, PUESTOS[p.puesto], p.nombre, p.celularVisible, p.email, p.zona, p.formacion,
-      p.experiencia, p.pesados, p.carnet, p.linkedin, p.mensaje, '', 'Nueva', notas].map(seguro_);
-    hoja.appendRow(fila);
+    hoja.appendRow(filaDe_(fecha, p, notas));
     var n = hoja.getLastRow();
-    hoja.getRange(n, 13).setFormula('=HYPERLINK("' + archivo.getUrl() + '";"Ver CV")');
-    hoja.getRange(n, 4).setNumberFormat('@').setValue(p.celularVisible);
+    hoja.getRange(n, COL['CV']).setFormula('=HYPERLINK("' + archivo.getUrl() + '";"Ver CV")');
+    hoja.getRange(n, COL['CELULAR']).setNumberFormat('@').setValue(p.celularVisible);
   } finally {
     lock.releaseLock();
   }
   cache.put(claveDia, String(enviadosHoy + 1), 60 * 60 * 26);
   return { ok: true };
+}
+
+function filaDe_(fecha, p, notas) {
+  return [fecha, PUESTOS[p.puesto], p.nombre, p.celularVisible, p.email, p.zona, p.formacion,
+    p.experiencia, p.pesados, p.usoIa, p.herramientasIa, p.iaParaQue,
+    p.linkedin, p.mensaje, '', 'Nueva', notas].map(seguro_);
+}
+
+/** Valida y alinea la planilla, pero NO guarda nada: sirve para probar el sistema sin dejar filas. */
+function probar_(d) {
+  var p = validar_(d);
+  if (p.error) return { ok: false, error: p.error };
+  var cfg = asegurarSetup_();
+  var hoja = SpreadsheetApp.openById(cfg.sheetId).getSheetByName('Postulaciones');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { alinearPlanilla_(hoja, cfg); } finally { lock.releaseLock(); }
+  var fila = filaDe_(new Date(), p, '');
+  var vista = {};
+  COLUMNAS.forEach(function (c, i) { vista[c] = fila[i]; });
+  return { ok: true, prueba: true, fila: vista };
 }
 
 function validar_(d) {
@@ -104,11 +130,27 @@ function validar_(d) {
   p.email = limpiar_(d.email, 120).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(p.email)) return { error: 'Revisá el mail: parece que le falta algo.' };
 
-  var campos = ['zona', 'formacion', 'experiencia', 'pesados', 'carnet'];
+  var campos = ['zona', 'formacion', 'experiencia', 'pesados', 'usoIa'];
   for (var i = 0; i < campos.length; i++) {
     var c = campos[i];
     if (OPCIONES[c].indexOf(d[c]) < 0) return { error: 'Falta elegir una opción del formulario.' };
     p[c] = d[c];
+  }
+
+  p.herramientasIa = '';
+  p.iaParaQue = '';
+  if (p.usoIa !== 'No') {
+    var elegidas = Array.isArray(d.herramientasIa) ? d.herramientasIa : [];
+    elegidas = HERRAMIENTAS_IA.filter(function (h) { return elegidas.indexOf(h) >= 0; });
+    if (!elegidas.length) return { error: 'Elegí qué herramientas de IA usás.' };
+    if (elegidas.indexOf('Otra') >= 0) {
+      var otra = limpiar_(d.iaOtra, 80);
+      if (otra.length < 2) return { error: 'Escribí cuál es la otra herramienta de IA.' };
+      elegidas[elegidas.indexOf('Otra')] = otra;
+    }
+    p.herramientasIa = elegidas.join(', ');
+    p.iaParaQue = limpiar_(d.iaParaQue, 400);
+    if (p.iaParaQue.length < 10) return { error: 'Contanos brevemente para qué usás la IA en tu trabajo.' };
   }
 
   p.linkedin = limpiar_(d.linkedin, 200);
@@ -134,7 +176,7 @@ function validar_(d) {
 function repetida_(hoja, p) {
   var n = hoja.getLastRow();
   if (n < 2) return '';
-  var valores = hoja.getRange(2, 2, n - 1, 4).getValues(); // PUESTO, NOMBRE, CELULAR, EMAIL
+  var valores = hoja.getRange(2, COL['PUESTO'], n - 1, 4).getValues(); // PUESTO, NOMBRE, CELULAR, EMAIL
   for (var i = valores.length - 1; i >= 0; i--) {
     if (valores[i][0] === PUESTOS[p.puesto] && (valores[i][3] === p.email || valores[i][2] === p.celularVisible)) {
       return 'Ya se había postulado (fila ' + (i + 2) + ')';
@@ -168,16 +210,7 @@ function asegurarSetup_() {
     }
     if (!sheetId) {
       var ss = SpreadsheetApp.create('Búsquedas INGECO — Postulaciones');
-      var hoja = ss.getSheets()[0].setName('Postulaciones');
-      hoja.getRange(1, 1, 1, COLUMNAS.length).setValues([COLUMNAS])
-        .setFontWeight('bold').setFontColor('#ffffff').setBackground('#1e3a8a');
-      hoja.setFrozenRows(1);
-      hoja.getRange('A2:A').setNumberFormat('dd/mm/yyyy hh:mm');
-      hoja.getRange('D2:D').setNumberFormat('@');
-      var regla = SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS, true).setAllowInvalid(false).build();
-      hoja.getRange('N2:N').setDataValidation(regla);
-      [140, 230, 200, 150, 220, 180, 230, 170, 110, 80, 200, 320, 80, 110, 220]
-        .forEach(function (w, i) { hoja.setColumnWidth(i + 1, w); });
+      formatearHoja_(ss.getSheets()[0].setName('Postulaciones'));
       DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(folderId));
       sheetId = ss.getId();
       props.setProperty('SHEET_ID', sheetId);
@@ -186,6 +219,46 @@ function asegurarSetup_() {
     lock.releaseLock();
   }
   return { sheetId: sheetId, folderId: folderId };
+}
+
+function formatearHoja_(hoja) {
+  if (hoja.getMaxColumns() < COLUMNAS.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), COLUMNAS.length - hoja.getMaxColumns());
+  hoja.getRange(1, 1, 1, hoja.getMaxColumns()).clearContent().clearFormat();
+  hoja.getRange(1, 1, 1, COLUMNAS.length).setValues([COLUMNAS])
+    .setFontWeight('bold').setFontColor('#ffffff').setBackground('#1e3a8a');
+  hoja.setFrozenRows(1);
+  hoja.getRange(2, 1, hoja.getMaxRows() - 1, hoja.getMaxColumns()).clearDataValidations();
+  hoja.getRange(2, COL['FECHA'], hoja.getMaxRows() - 1, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+  hoja.getRange(2, COL['CELULAR'], hoja.getMaxRows() - 1, 1).setNumberFormat('@');
+  var regla = SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS, true).setAllowInvalid(false).build();
+  hoja.getRange(2, COL['ESTADO'], hoja.getMaxRows() - 1, 1).setDataValidation(regla);
+  ANCHOS.forEach(function (w, i) { hoja.setColumnWidth(i + 1, w); });
+}
+
+/**
+ * Si los encabezados de la planilla no coinciden con COLUMNAS (porque cambió el formulario),
+ * los reescribe y borra las filas de prueba del sistema. Solo cambia la estructura si la planilla
+ * no tiene postulaciones reales; si las tiene, avisa en el registro y no toca nada.
+ */
+function alinearPlanilla_(hoja, cfg) {
+  var ancho = Math.max(hoja.getLastColumn(), 1);
+  var actuales = hoja.getRange(1, 1, 1, ancho).getValues()[0].filter(String);
+  if (actuales.join('|') === COLUMNAS.join('|')) return;
+
+  var colNombre = actuales.indexOf('NOMBRE Y APELLIDO') + 1;
+  if (hoja.getLastRow() > 1 && colNombre > 0) {
+    var nombres = hoja.getRange(2, colNombre, hoja.getLastRow() - 1, 1).getValues();
+    for (var i = nombres.length - 1; i >= 0; i--) {
+      if (nombres[i][0] === NOMBRE_PRUEBA) hoja.deleteRow(i + 2);
+    }
+    var archivos = DriveApp.searchFiles('title contains "' + NOMBRE_PRUEBA + '" and trashed = false');
+    while (archivos.hasNext()) archivos.next().setTrashed(true);
+  }
+  if (hoja.getLastRow() > 1) {
+    console.error('La planilla tiene postulaciones con columnas viejas; no se reacomoda sola.');
+    throw new Error('columnas desalineadas');
+  }
+  formatearHoja_(hoja);
 }
 
 function carpetaPuesto_(folderId, nombre) {
