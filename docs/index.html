@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trabajá en INGECO · Encargado/a de Mantenimiento</title>
+<meta name="description" content="INGECO busca Ingeniero/a Industrial para Encargado/a de Mantenimiento en Tucumán. Postulate online.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://trabajo.ingecosa.com.ar/">
+<meta property="og:title" content="INGECO busca Encargado/a de Mantenimiento">
+<meta property="og:description" content="Ingeniero/a Industrial · Tucumán. Postulate online con tu CV.">
+<meta property="og:image" content="https://trabajo.ingecosa.com.ar/og.png">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" href="https://app.ingecosa.com.ar/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #1e3a8a; --azul-claro: #2b4fb3; --azul-suave: #e6ecfb; --tinta: #0f1a3d;
+    --teal: #0e8a7a; --teal-suave: #dcf1ee; --ambar: #d98f00; --ambar-suave: #fff1cf; --ambar-texto: #8a5a00;
+    --alerta: #b8410e; --alerta-suave: #fbe6dc;
+    --fondo: #f5f4f0; --superficie: #fff; --texto: #171c2e; --suave: #5b6275;
+    --linea: #e2dfd7; --linea-fuerte: #c9c5bb; --radio: 14px;
+    --display: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+    --cuerpo: 'Barlow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.5 var(--cuerpo); }
+  .envoltura { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+
+  header.portada { background: var(--azul); color: #fff; padding: 22px 0 30px; position: relative; overflow: hidden; }
+  header.portada::after { content: ""; position: absolute; inset: auto -40px -60px auto; width: 240px; height: 240px;
+    border: 28px solid rgba(255,255,255,.07); border-radius: 50%; }
+  .logo { display: inline-block; background: #fff; border-radius: 10px; padding: 9px 12px; }
+  .logo img { display: block; height: 22px; width: auto; }
+  .etiqueta { display: inline-block; margin-top: 22px; background: var(--ambar); color: var(--tinta);
+    font: 700 13px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 6px; }
+  h1 { font: 800 clamp(34px, 9vw, 46px)/1.02 var(--display); margin: 12px 0 8px; letter-spacing: -.01em; }
+  .bajada { margin: 0; font-size: 18px; color: #d6def5; }
+  .bajada b { color: #fff; }
+
+  section.tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio);
+    padding: 20px 18px; margin-top: 16px; }
+  .portada + .envoltura section.tarjeta:first-child { margin-top: -14px; position: relative; }
+  h2 { font: 700 21px/1.2 var(--display); margin: 0 0 12px; color: var(--azul); }
+  ul.lista { margin: 0; padding: 0; list-style: none; }
+  ul.lista li { position: relative; padding-left: 26px; margin: 8px 0; }
+  ul.lista li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 10px; height: 10px;
+    border-radius: 3px; background: var(--teal); }
+  ul.lista.req li::before { background: var(--azul); }
+
+  form h2 { margin-bottom: 4px; }
+  .ayuda-linea { color: var(--suave); font-size: 15px; margin: 0 0 14px; }
+  .campo { margin: 18px 0 0; }
+  .campo > label, .campo > .rotulo { display: block; font-weight: 600; margin-bottom: 6px; }
+  .opcional { font-weight: 400; color: var(--suave); font-size: 14px; }
+  input[type=text], input[type=email], input[type=tel], input[type=url], textarea {
+    width: 100%; font: inherit; color: inherit; padding: 13px 14px; border: 1.5px solid var(--linea-fuerte);
+    border-radius: 10px; background: #fff; outline: none; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, textarea:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px var(--azul-suave); }
+  .pista { font-size: 14px; color: var(--suave); margin-top: 5px; min-height: 1em; }
+  .pista.mal { color: var(--alerta); font-weight: 600; }
+  .pista.bien { color: var(--teal); font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { font: 600 16px/1.2 var(--cuerpo); color: var(--texto); background: #fff; border: 1.5px solid var(--linea-fuerte);
+    border-radius: 999px; padding: 11px 16px; cursor: pointer; min-height: 46px; }
+  .chips button[aria-pressed=true] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .chips button[aria-pressed=true]::before { content: "✓ "; }
+
+  .archivo { border: 2px dashed var(--linea-fuerte); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; background: #fbfaf7; }
+  .archivo.cargado { border-style: solid; border-color: var(--teal); background: var(--teal-suave); text-align: left; }
+  .archivo strong { display: block; font-size: 17px; }
+  .archivo span { font-size: 14px; color: var(--suave); }
+  .archivo input { display: none; }
+
+  .acepto { display: flex; gap: 12px; align-items: flex-start; margin-top: 22px; padding: 14px; background: var(--azul-suave);
+    border-radius: 10px; cursor: pointer; }
+  .acepto input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--azul); flex: none; }
+  .acepto span { font-size: 15px; }
+
+  .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .enviar { margin-top: 22px; }
+  .enviar button { width: 100%; font: 700 20px/1 var(--display); letter-spacing: .02em; color: #fff; background: var(--azul);
+    border: 0; border-radius: 12px; padding: 18px; cursor: pointer; }
+  .enviar button:disabled { background: #b9bfd0; cursor: not-allowed; }
+  .falta { margin-top: 10px; font-size: 15px; color: var(--ambar-texto); background: var(--ambar-suave); border-radius: 8px; padding: 10px 12px; }
+  .falta:empty { display: none; }
+  .error { margin-top: 12px; font-size: 16px; color: var(--alerta); background: var(--alerta-suave); border-radius: 8px; padding: 12px; font-weight: 600; }
+  .error:empty { display: none; }
+
+  .listo { text-align: center; padding: 34px 20px; }
+  .listo .tilde { width: 72px; height: 72px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 40px; line-height: 72px; margin: 0 auto 14px; }
+  .listo h2 { color: var(--teal); font-size: 26px; }
+
+  details.como { margin-top: 16px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 18px; }
+  details.como summary { font-weight: 600; cursor: pointer; color: var(--azul); }
+  details.como ol { margin: 10px 0 0; padding-left: 20px; }
+  details.como li { margin: 6px 0; }
+  footer { text-align: center; color: var(--suave); font-size: 14px; margin-top: 26px; }
+  [hidden] { display: none !important; }
+  .girando { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header class="portada">
+  <div class="envoltura">
+    <span class="logo"><img src="logo-ingeco.png" alt="INGECO"></span>
+    <div class="etiqueta">Búsqueda abierta</div>
+    <h1>Encargado/a de Mantenimiento</h1>
+    <p class="bajada">Buscamos <b>Ingeniero/a Industrial</b> para liderar el mantenimiento de nuestra flota y equipos. <b>Tucumán.</b></p>
+  </div>
+</header>
+
+<main class="envoltura">
+  <section class="tarjeta">
+    <h2>Qué vas a hacer</h2>
+    <ul class="lista">
+      <li>Planificar y controlar el mantenimiento preventivo y correctivo de la flota pesada y los equipos viales.</li>
+      <li>Coordinar el taller y al equipo de mecánicos.</li>
+      <li>Gestionar repuestos, proveedores y compras del área.</li>
+      <li>Seguir disponibilidad, horas y costos con nuestros sistemas digitales de flota.</li>
+    </ul>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Qué buscamos</h2>
+    <ul class="lista req">
+      <li>Ingeniero/a Industrial.</li>
+      <li>Experiencia en mantenimiento, idealmente de maquinaria pesada o industrial.</li>
+      <li>Liderazgo, orden y ganas de mejorar procesos.</li>
+      <li>Carnet de conducir y disponibilidad full time en Tucumán.</li>
+    </ul>
+  </section>
+
+  <section class="tarjeta" id="bloqueForm">
+    <form id="form" novalidate>
+      <h2>Postulate</h2>
+      <p class="ayuda-linea">Te lleva 2 minutos. Tené a mano tu CV en PDF.</p>
+
+      <div class="campo">
+        <label for="nombre">Nombre y apellido</label>
+        <input type="text" id="nombre" autocomplete="name" maxlength="80">
+        <div class="pista" id="p-nombre"></div>
+      </div>
+
+      <div class="campo">
+        <label for="celular">Celular (WhatsApp)</label>
+        <input type="tel" id="celular" inputmode="numeric" autocomplete="tel-national" placeholder="381 555 1234" maxlength="20">
+        <div class="pista" id="p-celular">Con la característica, sin 0 ni 15.</div>
+      </div>
+
+      <div class="campo">
+        <label for="email">Mail</label>
+        <input type="email" id="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="nombre@ejemplo.com">
+        <div class="pista" id="p-email"></div>
+      </div>
+
+      <div class="campo"><span class="rotulo">¿Dónde vivís?</span>
+        <div class="chips" data-campo="zona">
+          <button type="button">Gran San Miguel de Tucumán</button><button type="button">Interior de Tucumán</button><button type="button">Otra provincia</button>
+        </div></div>
+
+      <div class="campo"><span class="rotulo">Formación</span>
+        <div class="chips" data-campo="formacion">
+          <button type="button">Ingeniero/a industrial recibido/a</button><button type="button">Estudiante avanzado/a de Ing. Industrial</button><button type="button">Otra ingeniería</button><button type="button">Otra formación</button>
+        </div></div>
+
+      <div class="campo"><span class="rotulo">Experiencia en mantenimiento</span>
+        <div class="chips" data-campo="experiencia">
+          <button type="button">Sin experiencia</button><button type="button">Menos de 2 años</button><button type="button">2 a 5 años</button><button type="button">Más de 5 años</button>
+        </div></div>
+
+      <div class="campo"><span class="rotulo">¿Trabajaste con maquinaria pesada o equipos viales?</span>
+        <div class="chips" data-campo="pesados"><button type="button">Sí</button><button type="button">No</button></div></div>
+
+      <div class="campo"><span class="rotulo">¿Tenés carnet de conducir?</span>
+        <div class="chips" data-campo="carnet"><button type="button">Sí</button><button type="button">No</button></div></div>
+
+      <div class="campo"><span class="rotulo">Tu CV</span>
+        <label class="archivo" id="cajaCv">
+          <input type="file" id="cv" accept="application/pdf,.pdf">
+          <strong id="cvTitulo">📄 Tocá para adjuntar tu CV</strong>
+          <span id="cvDetalle">Solo PDF, hasta 5 MB.</span>
+        </label>
+        <div class="pista" id="p-cv"></div>
+      </div>
+
+      <div class="campo">
+        <label for="linkedin">LinkedIn <span class="opcional">(opcional)</span></label>
+        <input type="url" id="linkedin" inputmode="url" maxlength="200" placeholder="linkedin.com/in/tu-perfil">
+        <div class="pista" id="p-linkedin"></div>
+      </div>
+
+      <div class="campo">
+        <label for="mensaje">¿Algo que quieras contarnos? <span class="opcional">(opcional)</span></label>
+        <textarea id="mensaje" maxlength="600"></textarea>
+      </div>
+
+      <div class="trampa" aria-hidden="true"><label>Web <input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
+
+      <label class="acepto">
+        <input type="checkbox" id="acepta">
+        <span>Acepto que INGECO guarde mis datos y mi CV solo para esta búsqueda.</span>
+      </label>
+
+      <div class="enviar">
+        <button type="submit" id="btnEnviar" disabled>Enviar postulación</button>
+        <div class="falta" id="falta"></div>
+        <div class="error" id="error"></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="tarjeta listo" id="listo" hidden>
+    <div class="tilde">✓</div>
+    <h2>¡Recibimos tu postulación!</h2>
+    <p>Gracias por tu interés en INGECO. Revisamos cada CV; si tu perfil avanza te contactamos por WhatsApp o mail.</p>
+  </section>
+
+  <details class="como">
+    <summary>¿Cómo me postulo?</summary>
+    <ol>
+      <li>Completá tus datos y tocá una opción en cada pregunta.</li>
+      <li>Adjuntá tu CV en PDF (si lo tenés en Word: Archivo → Guardar como → PDF).</li>
+      <li>Marcá la casilla de datos y tocá <b>Enviar postulación</b>. El botón se activa cuando está todo completo y abajo te dice qué falta.</li>
+      <li>Vas a ver un tilde verde cuando llegó. Si da error, esperá un minuto y probá de nuevo: no se pierde lo que escribiste.</li>
+    </ol>
+  </details>
+
+  <footer>INGECO S.A. · Tucumán, Argentina</footer>
+</main>
+
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzIFNZMP6nvlgjp4eEBhaGiZzYdlIdOQV-guO00JHqPa3pxg_P4Gx5s3a3Pf144fM-j/exec';
+  var PUESTO = 'mantenimiento';
+  var MAX = 5 * 1024 * 1024;
+  var inicio = Date.now();
+  var $ = function (id) { return document.getElementById(id); };
+  var elegido = {};
+  var cv = null; // { nombre, base64, tamano }
+  var BORRADOR = 'ingeco_postulacion_' + PUESTO;
+  var CAMPOS_TEXTO = ['nombre', 'celular', 'email', 'linkedin', 'mensaje'];
+
+  // --- Botones de opción ---
+  document.querySelectorAll('.chips').forEach(function (grupo) {
+    var campo = grupo.dataset.campo;
+    grupo.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        grupo.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        elegido[campo] = b.textContent;
+        guardarBorrador(); revisar();
+      });
+    });
+  });
+
+  // --- Validaciones ---
+  function celular10() {
+    var d = $('celular').value.replace(/\D/g, '').replace(/^549?/, '').replace(/^0/, '');
+    return d;
+  }
+  var reglas = {
+    nombre: function () { return $('nombre').value.trim().split(/\s+/).filter(Boolean).length >= 2 ? '' : 'Escribí nombre y apellido.'; },
+    celular: function () {
+      var d = celular10();
+      if (d.length === 10) return '';
+      if (d.length > 10) return 'Sobran números: sacá el 0 y el 15.';
+      return 'Faltan números: van 10 con la característica (ej. 381 555 1234).';
+    },
+    email: function () { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()) ? '' : 'Revisá el mail: le falta algo.'; },
+    linkedin: function () {
+      var v = $('linkedin').value.trim();
+      return !v || /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\//i.test(v) ? '' : 'Tiene que ser un link de linkedin.com (o dejalo vacío).';
+    }
+  };
+  var tocado = {};
+  var PISTA_BASE = { celular: 'Con la característica, sin 0 ni 15.' };
+
+  function pista(campo) {
+    var el = $('p-' + campo); if (!el) return;
+    var msg = reglas[campo]();
+    if (!tocado[campo] || !$(campo).value.trim()) { el.className = 'pista'; el.textContent = PISTA_BASE[campo] || ''; return; }
+    if (msg) { el.className = 'pista mal'; el.textContent = msg; }
+    else if (campo === 'celular') { var d = celular10(); el.className = 'pista bien'; el.textContent = '✓ +54 9 ' + d.slice(0,3) + ' ' + d.slice(3,6) + '-' + d.slice(6); }
+    else { el.className = 'pista'; el.textContent = ''; }
+  }
+
+  Object.keys(reglas).forEach(function (c) {
+    $(c).addEventListener('input', function () { if (tocado[c]) pista(c); guardarBorrador(); revisar(); });
+    $(c).addEventListener('blur', function () { tocado[c] = true; pista(c); });
+  });
+  $('mensaje').addEventListener('input', guardarBorrador);
+  $('acepta').addEventListener('change', revisar);
+
+  // --- CV ---
+  $('cv').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    var p = $('p-cv');
+    cv = null; $('cajaCv').classList.remove('cargado');
+    $('cvTitulo').textContent = '📄 Tocá para adjuntar tu CV'; $('cvDetalle').textContent = 'Solo PDF, hasta 5 MB.';
+    p.className = 'pista'; p.textContent = '';
+    if (!f) { revisar(); return; }
+    var esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    if (!esPdf) { p.className = 'pista mal'; p.textContent = 'Ese archivo no es PDF. Guardá tu CV como PDF y adjuntalo.'; this.value = ''; revisar(); return; }
+    if (f.size > MAX) { p.className = 'pista mal'; p.textContent = 'Pesa ' + (f.size / 1048576).toFixed(1) + ' MB y el máximo es 5 MB. Probá con una versión más liviana.'; this.value = ''; revisar(); return; }
+    var lector = new FileReader();
+    lector.onload = function () {
+      var b64 = String(lector.result).split(',')[1] || '';
+      if (atob(b64.slice(0, 8)).slice(0, 4) !== '%PDF') { p.className = 'pista mal'; p.textContent = 'El archivo no se puede leer como PDF. Exportalo de nuevo a PDF.'; $('cv').value = ''; revisar(); return; }
+      cv = { nombre: f.name, base64: b64 };
+      $('cajaCv').classList.add('cargado');
+      $('cvTitulo').textContent = '✓ ' + f.name;
+      $('cvDetalle').textContent = (f.size / 1024 < 1024 ? Math.round(f.size / 1024) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB') + ' · tocá para cambiarlo';
+      revisar();
+    };
+    lector.onerror = function () { p.className = 'pista mal'; p.textContent = 'No pudimos leer el archivo. Probá de nuevo.'; };
+    lector.readAsDataURL(f);
+  });
+
+  // --- Qué falta ---
+  var NOMBRES = { zona: 'dónde vivís', formacion: 'formación', experiencia: 'experiencia', pesados: 'maquinaria pesada', carnet: 'carnet' };
+  function faltantes() {
+    var f = [];
+    if (reglas.nombre()) f.push('nombre y apellido');
+    if (reglas.celular()) f.push('celular');
+    if (reglas.email()) f.push('mail');
+    Object.keys(NOMBRES).forEach(function (k) { if (!elegido[k]) f.push(NOMBRES[k]); });
+    if (!cv) f.push('CV en PDF');
+    if (reglas.linkedin()) f.push('link de LinkedIn válido');
+    if (!$('acepta').checked) f.push('aceptar el uso de datos');
+    return f;
+  }
+  var enviando = false;
+  function revisar() {
+    var f = faltantes();
+    $('btnEnviar').disabled = f.length > 0 || enviando;
+    $('falta').textContent = f.length ? 'Falta: ' + f.join(', ') + '.' : '';
+  }
+
+  // --- Borrador (no se pierde lo escrito si se recarga) ---
+  function guardarBorrador() {
+    try {
+      var b = { elegido: elegido };
+      CAMPOS_TEXTO.forEach(function (c) { b[c] = $(c).value; });
+      localStorage.setItem(BORRADOR, JSON.stringify(b));
+    } catch (e) {}
+  }
+  function cargarBorrador() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); if (!b) return;
+      CAMPOS_TEXTO.forEach(function (c) { if (b[c]) { $(c).value = b[c]; tocado[c] = true; } });
+      Object.keys(b.elegido || {}).forEach(function (k) {
+        document.querySelectorAll('.chips[data-campo="' + k + '"] button').forEach(function (btn) {
+          if (btn.textContent === b.elegido[k]) btn.click();
+        });
+      });
+      Object.keys(reglas).forEach(pista);
+    } catch (e) {}
+  }
+
+  // --- Envío ---
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (faltantes().length || enviando) return;
+    enviando = true; revisar();
+    $('error').textContent = '';
+    $('btnEnviar').innerHTML = '<span class="girando"></span>Enviando…';
+    var datos = {
+      accion: 'postular', puesto: PUESTO,
+      nombre: $('nombre').value, celular: $('celular').value, email: $('email').value,
+      zona: elegido.zona, formacion: elegido.formacion, experiencia: elegido.experiencia,
+      pesados: elegido.pesados, carnet: elegido.carnet,
+      linkedin: $('linkedin').value, mensaje: $('mensaje').value,
+      acepta: $('acepta').checked, cv: cv.base64,
+      web: $('web').value, segundos: Math.round((Date.now() - inicio) / 1000)
+    };
+    var ctrl = new AbortController();
+    var tope = setTimeout(function () { ctrl.abort(); }, 90000);
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos), signal: ctrl.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        clearTimeout(tope);
+        if (!r.ok) throw new Error(r.error || 'No pudimos guardar tu postulación.');
+        try { localStorage.removeItem(BORRADOR); } catch (e) {}
+        $('bloqueForm').hidden = true; $('listo').hidden = false;
+        $('listo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      })
+      .catch(function (e) {
+        clearTimeout(tope);
+        var msg = (e && e.name === 'AbortError') || (e instanceof TypeError)
+          ? 'No pudimos enviar: revisá tu conexión y probá de nuevo. Lo que escribiste sigue acá.'
+          : e.message;
+        $('error').textContent = msg;
+      })
+      .finally(function () {
+        enviando = false;
+        $('btnEnviar').textContent = 'Enviar postulación';
+        revisar();
+      });
+  });
+
+  cargarBorrador();
+  revisar();
+})();
+</script>
+</body>
+</html>

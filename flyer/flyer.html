@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Flyer — Encargado/a de Mantenimiento</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  /* ?formato=feed (1080x1350) | story (1080x1920) | og (1200x630) */
+  :root { --azul:#1e3a8a; --azul-osc:#162c6b; --tinta:#0f1a3d; --ambar:#f2a900; --celeste:#c9d6f7; --teal:#0e8a7a;
+    --display:'Barlow Semi Condensed','Barlow',sans-serif; --cuerpo:'Barlow',sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { background:#000; }
+  .lienzo { position:relative; overflow:hidden; color:#fff; font-family:var(--cuerpo);
+    background:
+      linear-gradient(rgba(255,255,255,.045) 2px, transparent 2px) 0 0/60px 60px,
+      linear-gradient(90deg, rgba(255,255,255,.045) 2px, transparent 2px) 0 0/60px 60px,
+      radial-gradient(120% 80% at 100% 0%, #2b4fb3 0%, var(--azul) 45%, var(--azul-osc) 100%);
+    display:flex; flex-direction:column; }
+  .feed  { width:1080px; height:1350px; padding:62px 72px 66px; }
+  .story { width:1080px; height:1920px; padding:230px 80px 300px; }
+
+  .cinta { position:absolute; left:0; right:0; height:26px;
+    background:repeating-linear-gradient(-45deg, var(--ambar) 0 34px, var(--tinta) 34px 68px); }
+  .cinta.arriba { top:0; } .cinta.abajo { bottom:0; }
+
+  .icono { position:absolute; right:-150px; top:180px; width:760px; height:760px; opacity:.11; }
+  .story .icono { top:330px; right:-190px; width:900px; height:900px; }
+
+  .cabeza { display:flex; align-items:center; justify-content:space-between; position:relative; }
+  .logo { height:58px; filter:brightness(0) invert(1); }
+  .lugar { font:600 30px/1 var(--display); letter-spacing:.06em; text-transform:uppercase; color:var(--celeste);
+    display:flex; align-items:center; gap:12px; }
+  .lugar svg { width:28px; height:28px; }
+
+  .titulo { position:relative; margin-top:64px; margin-bottom:44px; }
+  .story .titulo { margin-top:150px; margin-bottom:60px; }
+  .buscamos { display:inline-block; background:var(--ambar); color:var(--tinta); font:800 44px/1 var(--display);
+    letter-spacing:.14em; padding:14px 22px 12px; border-radius:8px; }
+  h1 { font:800 124px/.92 var(--display); letter-spacing:-.015em; margin-top:30px; }
+  .story h1 { font-size:150px; }
+  .rol { font:600 54px/1.1 var(--display); color:var(--celeste); margin-top:26px; }
+  .rol b { color:#fff; font-weight:700; }
+
+  .tarjeta { position:relative; margin-top:auto; background:#fff; color:var(--tinta); border-radius:28px; padding:40px 44px;
+    box-shadow:0 30px 60px rgba(5,12,40,.35); }
+  .story .tarjeta { padding:50px 52px; }
+  .tareas { list-style:none; display:grid; gap:14px; }
+  .tareas li { display:flex; gap:18px; align-items:center; font:600 30px/1.2 var(--cuerpo); }
+  .story .tareas li { font-size:36px; }
+  .tareas svg { flex:none; width:54px; height:54px; padding:11px; border-radius:14px; background:#e6ecfb; color:var(--azul); }
+  .chips { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; padding-top:28px; border-top:2px solid #e2dfd7; }
+  .chips span { font:600 26px/1 var(--cuerpo); padding:13px 18px; border-radius:999px; background:#f5f4f0; border:2px solid #e2dfd7; }
+  .story .chips span { font-size:29px; }
+
+  .cta { position:relative; display:flex; align-items:center; gap:34px; margin-top:34px; }
+  .story .cta { margin-top:60px; flex-direction:column; align-items:center; text-align:center; gap:34px; }
+  .qr { flex:none; width:176px; height:176px; background:#fff; padding:14px; border-radius:18px; }
+  .story .qr { display:none; }
+  .qr img { width:100%; height:100%; display:block; }
+  .cta-texto .postulate { font:700 34px/1 var(--display); letter-spacing:.08em; text-transform:uppercase; color:var(--ambar); }
+  .cta-texto .url { font:800 64px/1.05 var(--display); margin-top:12px; letter-spacing:-.005em; }
+  .story .cta-texto .url { font-size:76px; }
+  .cta-texto .nota { font:500 26px/1.3 var(--cuerpo); color:var(--celeste); margin-top:12px; }
+
+  /* Imagen para cuando se comparte el link (WhatsApp, LinkedIn) */
+  .og { width:1200px; height:630px; padding:60px 70px; }
+  .og .icono { top:-60px; right:-120px; width:620px; height:620px; }
+  .og .titulo { margin-top:56px; }
+  .og h1 { font-size:104px; margin-top:22px; }
+  .og .rol { font-size:44px; margin-top:18px; }
+  .og .buscamos { font-size:34px; }
+  .og .logo { height:48px; }
+  .og .tarjeta, .og .cta { display:none; }
+</style>
+</head>
+<body>
+<div class="lienzo" id="lienzo">
+  <div class="cinta arriba"></div>
+
+  <!-- engranaje + llave -->
+  <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+  </svg>
+
+  <div class="cabeza">
+    <img class="logo" src="logo-ingeco.png" alt="INGECO">
+    <div class="lugar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      Tucumán
+    </div>
+  </div>
+
+  <div class="titulo">
+    <div class="buscamos">BUSCAMOS</div>
+    <h1>Ingeniero/a<br>Industrial</h1>
+    <div class="rol">para <b>Encargado/a de Mantenimiento</b></div>
+  </div>
+
+  <div class="tarjeta">
+    <ul class="tareas">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>Mantenimiento de flota pesada y equipos viales</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.5-.4-.4-2.5 2.4-2.6Z"/></svg>Coordinación del taller y los mecánicos</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>Repuestos, proveedores y compras del área</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>Indicadores de disponibilidad y costos</li>
+    </ul>
+    <div class="chips">
+      <span>Experiencia en mantenimiento</span><span>Carnet de conducir</span><span>Full time</span>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="qr"><img src="qr.svg" alt=""></div>
+    <div class="cta-texto">
+      <div class="postulate">Postulate online</div>
+      <div class="url">trabajo.ingecosa.com.ar</div>
+      <div class="nota">Completá el formulario y adjuntá tu CV en PDF.</div>
+    </div>
+  </div>
+
+  <div class="cinta abajo"></div>
+</div>
+<script>
+  var f = new URLSearchParams(location.search).get('formato') || 'feed';
+  document.getElementById('lienzo').classList.add(f);
+</script>
+</body>
+</html>
