@@ -1,3 +1,5 @@
 **/**
 !Codigo.gs
 !appsscript.json
+!Quiz.gs
+!privado/QuizContenido.gs

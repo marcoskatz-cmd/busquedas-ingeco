@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Cuestionario · INGECO</title>
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" href="https://app.ingecosa.com.ar/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #1e3a8a; --azul-claro: #2b4fb3; --azul-suave: #e6ecfb; --tinta: #0f1a3d;
+    --teal: #0e8a7a; --teal-suave: #dcf1ee; --ambar: #d98f00; --ambar-suave: #fff1cf; --ambar-texto: #8a5a00;
+    --alerta: #b8410e; --alerta-suave: #fbe6dc;
+    --fondo: #f5f4f0; --superficie: #fff; --texto: #171c2e; --suave: #5b6275;
+    --linea: #e2dfd7; --linea-fuerte: #c9c5bb; --radio: 14px;
+    --display: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+    --cuerpo: 'Barlow', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.5 var(--cuerpo); }
+  .envoltura { max-width: 640px; margin: 0 auto; padding: 0 16px 40px; }
+  [hidden] { display: none !important; }
+
+  header.portada { background: var(--azul); color: #fff; padding: 16px 0 18px; }
+  header.portada .envoltura { padding-bottom: 0; display: flex; align-items: center; gap: 12px; }
+  .logo { flex: none; display: inline-block; background: #fff; border-radius: 9px; padding: 7px 10px; }
+  .logo img { display: block; height: 18px; width: auto; }
+  .titulo-pag { font: 700 17px/1.15 var(--display); letter-spacing: .01em; }
+  .titulo-pag small { display: block; font: 500 14px/1.2 var(--cuerpo); color: #c9d3f0; }
+
+  section.tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio); padding: 20px 18px; margin-top: 16px; }
+  h2 { font: 700 23px/1.2 var(--display); margin: 0 0 12px; color: var(--azul); }
+  p { margin: 0 0 10px; }
+  ul.lista { margin: 0; padding: 0; list-style: none; }
+  ul.lista li { position: relative; padding-left: 26px; margin: 9px 0; }
+  ul.lista li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 10px; height: 10px; border-radius: 3px; background: var(--teal); }
+
+  .boton { display: block; width: 100%; font: 700 20px/1 var(--display); letter-spacing: .02em; color: #fff; background: var(--azul);
+    border: 0; border-radius: 12px; padding: 18px; cursor: pointer; margin-top: 18px; }
+  .boton:disabled { background: #b9bfd0; cursor: not-allowed; }
+  .boton.secundario { background: #fff; color: var(--azul); border: 1.5px solid var(--linea-fuerte); margin-top: 10px; }
+  .confirmar { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--ambar-suave); border: 1.5px solid var(--ambar); }
+  .confirmar p { font-weight: 600; color: var(--tinta); margin: 0; }
+  .confirmar .boton { margin-top: 12px; }
+
+  /* Barra fija con el número de pregunta y el tiempo */
+  .barra { position: sticky; top: 0; z-index: 5; background: var(--fondo); padding: 10px 0 8px; border-bottom: 1px solid var(--linea); }
+  .barra .fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .barra .num { font: 700 16px/1.1 var(--display); color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+  .reloj { display: flex; align-items: center; gap: 6px; font: 800 26px/1 var(--display); color: var(--azul); font-variant-numeric: tabular-nums; }
+  .reloj svg { width: 22px; height: 22px; }
+  .reloj.poco { color: var(--ambar-texto); }
+  .tiempo { height: 8px; background: var(--linea); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .tiempo i { display: block; height: 100%; width: 100%; background: var(--azul); border-radius: 99px; transition: width .25s linear; }
+  .tiempo.poco i { background: var(--ambar); }
+
+  .enunciado { font-size: 18px; line-height: 1.5; white-space: pre-line; margin: 0 0 14px; }
+  .sin-copiar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas.tabla { display: block; width: 100%; margin: 0 0 16px; border-radius: 10px; }
+  .indicacion { font-size: 15px; color: var(--suave); margin: 0 0 10px; }
+
+  .opciones { display: grid; gap: 10px; }
+  .opcion { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; font: 500 17px/1.4 var(--cuerpo); color: var(--texto);
+    background: #fff; border: 1.5px solid var(--linea-fuerte); border-radius: 12px; padding: 14px; cursor: pointer; min-height: 56px; }
+  .opcion .marca { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--linea-fuerte); margin-top: 0;
+    display: grid; place-items: center; font: 800 15px/1 var(--display); color: #fff; }
+  .opcion[aria-pressed=true] { border-color: var(--azul); background: var(--azul-suave); box-shadow: 0 0 0 2px var(--azul) inset; }
+  .opcion[aria-pressed=true] .marca { border-color: var(--azul); background: var(--azul); }
+  .opcion[aria-pressed=true] .marca::after { content: "✓"; }
+  .ordenar .opcion .marca::after { content: none; }
+  .ordenar .opcion .marca { font-size: 16px; }
+  .rehacer { background: none; border: 0; color: var(--azul); font: 600 16px var(--cuerpo); padding: 10px 0 0; cursor: pointer; text-decoration: underline; }
+
+  textarea { width: 100%; min-height: 220px; font: 17px/1.5 var(--cuerpo); color: inherit; padding: 13px 14px; border: 1.5px solid var(--linea-fuerte);
+    border-radius: 10px; background: #fff; outline: none; resize: vertical; }
+  textarea:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px var(--azul-suave); }
+  .contador { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--suave); margin-top: 6px; }
+  .contador b { font-variant-numeric: tabular-nums; }
+  .aviso { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--ambar-texto); background: var(--ambar-suave); border-radius: 8px; padding: 10px 12px; }
+  .error { margin-top: 12px; font-size: 16px; color: var(--alerta); background: var(--alerta-suave); border-radius: 8px; padding: 12px; font-weight: 600; }
+  .aviso:empty, .error:empty { display: none; }
+
+  .centro { text-align: center; padding: 30px 20px; }
+  .tilde { width: 72px; height: 72px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 40px; line-height: 72px; margin: 0 auto 14px; }
+  .centro h2 { font-size: 26px; }
+  .centro.listo h2 { color: var(--teal); }
+  .girando { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  .girando.oscuro { border-color: var(--linea); border-top-color: var(--azul); width: 32px; height: 32px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  footer { text-align: center; color: var(--suave); font-size: 14px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<header class="portada">
+  <div class="envoltura">
+    <span class="logo"><img src="../logo-ingeco.png" alt="INGECO"></span>
+    <div class="titulo-pag">Cuestionario<small>Encargado/a de Mantenimiento</small></div>
+  </div>
+</header>
+
+<main class="envoltura">
+  <section class="tarjeta centro" id="vCargando"><span class="girando oscuro"></span><p style="margin-top:12px">Cargando…</p></section>
+
+  <section class="tarjeta centro" id="vError" hidden>
+    <h2>No pudimos abrir el cuestionario</h2>
+    <p id="errorTexto"></p>
+    <button class="boton" id="reintentar" type="button">Probar de nuevo</button>
+  </section>
+
+  <section class="tarjeta" id="vBienvenida" hidden>
+    <h2>Hola, <span class="nombre"></span></h2>
+    <p>Gracias por postularte. Este cuestionario nos ayuda a conocer cómo resolvés problemas del día a día del puesto.</p>
+    <ul class="lista">
+      <li>Son <b id="bTotal">12</b> preguntas: <b id="bMc">9</b> para elegir una opción y <b id="bDev">3</b> para escribir con tus palabras.</li>
+      <li>Lleva unos <b id="bMin">30</b> minutos. Cada pregunta tiene su tiempo, que vas a ver arriba.</li>
+      <li>Va una pregunta por vez y no se puede volver atrás. Si se termina el tiempo, pasa sola a la siguiente.</li>
+      <li>No hay respuestas perfectas: elegí lo que harías vos en el trabajo.</li>
+      <li>Se registra si salís de esta página. En las preguntas para escribir no se puede pegar texto.</li>
+      <li>Si se corta internet o se cierra la página, volvé a abrir el mismo link y seguís donde estabas. El tiempo sigue corriendo igual.</li>
+    </ul>
+    <button class="boton" id="empezar" type="button">Empezar</button>
+    <div class="confirmar" id="confirmarEmpezar" hidden>
+      <p>¿Tenés unos 30 minutos tranquilos ahora? Cuando empezás, el tiempo corre y no se puede pausar.</p>
+      <button class="boton" id="empezarSi" type="button">Sí, empezar ahora</button>
+      <button class="boton secundario" id="empezarNo" type="button">Todavía no, lo hago más tarde</button>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="vParte2" hidden>
+    <h2>Parte 2: preguntas para escribir</h2>
+    <ul class="lista">
+      <li>Son <b id="p2Cant">3</b> preguntas. Tenés <b id="p2Min">5</b> minutos para cada una.</li>
+      <li>Escribí como lo harías vos, en tus palabras. No hace falta que sea prolijo. Hasta <b id="p2Max">800</b> caracteres.</li>
+      <li>No se puede pegar texto.</li>
+      <li>Si se termina el tiempo, se guarda lo que hayas escrito hasta ese momento.</li>
+    </ul>
+    <button class="boton" id="seguirParte2" type="button">Empezar la parte 2</button>
+  </section>
+
+  <div id="vPregunta" hidden>
+    <div class="barra">
+      <div class="fila">
+        <span class="num" id="numPreg">Pregunta 1 de 12</span>
+        <span class="reloj" id="reloj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span id="relojTxt">0:00</span></span>
+      </div>
+      <div class="tiempo" id="tiempo"><i id="tiempoBarra"></i></div>
+    </div>
+    <section class="tarjeta">
+      <p class="enunciado sin-copiar" id="enunciado"></p>
+      <canvas class="tabla" id="tabla" hidden></canvas>
+
+      <div id="zonaOpciones" hidden>
+        <p class="indicacion" id="indicacion"></p>
+        <div class="opciones sin-copiar" id="opciones"></div>
+        <button class="rehacer" id="rehacer" type="button" hidden>Empezar el orden de nuevo</button>
+      </div>
+
+      <div id="zonaTexto" hidden>
+        <textarea id="texto" autocomplete="off" spellcheck="true" placeholder="Escribí tu respuesta acá…"></textarea>
+        <div class="contador"><span>En tus palabras. No se puede pegar.</span><span><b id="cuenta">0</b> / <span id="maximo">800</span></span></div>
+      </div>
+
+      <div class="aviso" id="aviso"></div>
+      <div class="error" id="errorPreg"></div>
+      <button class="boton" id="responder" type="button" disabled>Confirmar respuesta</button>
+    </section>
+  </div>
+
+  <section class="tarjeta centro listo" id="vFin" hidden>
+    <div class="tilde">✓</div>
+    <h2>¡Listo, <span class="nombre"></span>!</h2>
+    <p>Recibimos tus respuestas. Gracias por tu tiempo.</p>
+    <p>Nos vamos a comunicar con vos para contarte cómo sigue.</p>
+  </section>
+
+  <footer>INGECO S.A. · Tucumán</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbzIFNZMP6nvlgjp4eEBhaGiZzYdlIdOQV-guO00JHqPa3pxg_P4Gx5s3a3Pf144fM-j/exec';
+  var codigo = (new URLSearchParams(location.search).get('c') || '').trim().toLowerCase();
+  function $(id) { return document.getElementById(id); }
+
+  var estado = null;          // última respuesta del servidor
+  var limite = 0;             // performance.now() en que vence la pregunta actual
+  var duracion = 1;           // segundos totales de la pregunta actual
+  var eleccion = null;        // índice elegido, o lista ordenada
+  var enviando = false, vencida = false;
+  var log = { sal: 0, fuera: 0, peg: 0, salto: 0 };
+  var afueraDesde = 0;
+  var ultimoBorrador = '', largoPrevio = 0, relojId = 0, borradorId = 0;
+
+  var vistas = ['vCargando', 'vError', 'vBienvenida', 'vParte2', 'vPregunta', 'vFin'];
+  function mostrar(id) { vistas.forEach(function (v) { $(v).hidden = v !== id; }); window.scrollTo(0, 0); }
+
+  function llamar(datos, intentos) {
+    datos.t = codigo;
+    if (estado && estado.estado === 'pregunta') { datos.idx = estado.idx; datos.log = logActual(); }
+    intentos = intentos == null ? 3 : intentos;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var corte = setTimeout(function () { if (ctrl) ctrl.abort(); }, 25000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos),
+      signal: ctrl ? ctrl.signal : undefined, keepalive: !!datos.keepalive })
+      .then(function (r) { return r.json(); })
+      .catch(function (e) {
+        if (intentos > 0) {
+          $('aviso').textContent = 'Se cortó la conexión. Reintentando…';
+          return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { return llamar(datos, intentos - 1); });
+        }
+        return { ok: false, error: 'No hay conexión con el servidor. Revisá tu internet y tocá "Probar de nuevo". Tu avance está guardado.' };
+      })
+      .then(function (r) { clearTimeout(corte); return r; });
+  }
+
+  function logActual() {
+    var l = { sal: log.sal, fuera: log.fuera, peg: log.peg, salto: log.salto };
+    if (afueraDesde) l.fuera += Math.round((Date.now() - afueraDesde) / 1000);
+    return l;
+  }
+
+  function procesar(r) {
+    enviando = false;
+    if (!r || !r.ok) {
+      if (r && r.invalido) return error(r.error);
+      if (estado && estado.estado === 'pregunta' && !vencida) {
+        $('errorPreg').textContent = (r && r.error) || 'Algo salió mal. Probá de nuevo.';
+        $('aviso').textContent = '';
+        activarBoton();
+        return;
+      }
+      return error((r && r.error) || 'Algo salió mal. Probá de nuevo.');
+    }
+    var mismaPregunta = estado && estado.estado === 'pregunta' && r.estado === 'pregunta' && r.idx === estado.idx;
+    estado = r;
+    document.querySelectorAll('.nombre').forEach(function (e) { e.textContent = r.nombre || ''; });
+    if (r.estado === 'nuevo') {
+      $('bTotal').textContent = r.total; $('bMc').textContent = r.nMc; $('bDev').textContent = r.nDev; $('bMin').textContent = r.minutos;
+      mostrar('vBienvenida');
+    } else if (r.estado === 'parte2') {
+      $('p2Cant').textContent = r.nDev; $('p2Min').textContent = r.minutosDev; $('p2Max').textContent = r.maxDev;
+      pararReloj(); mostrar('vParte2');
+    } else if (r.estado === 'fin') {
+      pararReloj(); mostrar('vFin');
+    } else if (r.estado === 'pregunta') {
+      if (mismaPregunta) {
+        // Si el reloj del celular se adelantó, el servidor todavía da tiempo: se sigue con la misma pregunta.
+        if (r.restanteMs > 0) vencida = false;
+        $('responder').textContent = r.pregunta.tipo === 'texto' ? 'Enviar respuesta' : r.pregunta.tipo === 'ordenar' ? 'Confirmar el orden' : 'Confirmar respuesta';
+        ajustarReloj(r); activarBoton(); $('aviso').textContent = r.aviso || ''; return;
+      }
+      pintarPregunta(r);
+    }
+  }
+
+  function error(msg) { pararReloj(); $('errorTexto').textContent = msg; mostrar('vError'); }
+
+  // ---------- Pregunta ----------
+  function pintarPregunta(r) {
+    var p = r.pregunta;
+    log = { sal: 0, fuera: 0, peg: 0, salto: 0 };
+    if (afueraDesde) afueraDesde = Date.now();
+    eleccion = null; vencida = false;
+    $('numPreg').textContent = 'Pregunta ' + r.n + ' de ' + r.total;
+    $('enunciado').textContent = p.texto;
+    $('aviso').textContent = r.aviso || '';
+    $('errorPreg').textContent = '';
+    $('zonaOpciones').hidden = p.tipo === 'texto';
+    $('zonaTexto').hidden = p.tipo !== 'texto';
+    $('rehacer').hidden = true;
+    $('tabla').hidden = !p.tabla;
+    if (p.tabla) dibujarTabla(p.tabla);
+
+    if (p.tipo === 'texto') {
+      $('texto').value = p.borrador || '';
+      $('texto').maxLength = p.max;
+      $('maximo').textContent = p.max;
+      ultimoBorrador = $('texto').value; largoPrevio = ultimoBorrador.length;
+      contar();
+      $('responder').textContent = 'Enviar respuesta';
+    } else {
+      var ordenar = p.tipo === 'ordenar';
+      $('opciones').className = 'opciones sin-copiar' + (ordenar ? ' ordenar' : '');
+      $('indicacion').textContent = ordenar ? 'Tocá los problemas en el orden en que los atenderías: primero el 1, después el 2 y el 3.' : 'Elegí una opción.';
+      $('opciones').innerHTML = '';
+      eleccion = ordenar ? [] : null;
+      p.opciones.forEach(function (txt, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'opcion'; b.setAttribute('aria-pressed', 'false'); b.dataset.i = i;
+        var m = document.createElement('span'); m.className = 'marca';
+        var t = document.createElement('span'); t.textContent = txt;
+        b.appendChild(m); b.appendChild(t);
+        b.addEventListener('click', function () { tocarOpcion(i, ordenar); });
+        $('opciones').appendChild(b);
+      });
+      $('responder').textContent = ordenar ? 'Confirmar el orden' : 'Confirmar respuesta';
+    }
+    activarBoton();
+    mostrar('vPregunta');
+    duracion = p.seg;
+    ajustarReloj(r);
+    if (p.tipo === 'texto') setTimeout(function () { $('texto').focus(); }, 50);
+  }
+
+  function tocarOpcion(i, ordenar) {
+    if (enviando || vencida) return;
+    var botones = $('opciones').children;
+    if (ordenar) {
+      var pos = eleccion.indexOf(i);
+      if (pos >= 0) eleccion.splice(pos, 1); else eleccion.push(i);
+      for (var k = 0; k < botones.length; k++) {
+        var n = eleccion.indexOf(k);
+        botones[k].setAttribute('aria-pressed', n >= 0 ? 'true' : 'false');
+        botones[k].firstChild.textContent = n >= 0 ? String(n + 1) : '';
+      }
+      $('rehacer').hidden = eleccion.length === 0;
+    } else {
+      eleccion = i;
+      for (var j = 0; j < botones.length; j++) botones[j].setAttribute('aria-pressed', j === i ? 'true' : 'false');
+    }
+    activarBoton();
+  }
+
+  $('rehacer').addEventListener('click', function () {
+    eleccion = [];
+    var botones = $('opciones').children;
+    for (var k = 0; k < botones.length; k++) { botones[k].setAttribute('aria-pressed', 'false'); botones[k].firstChild.textContent = ''; }
+    $('rehacer').hidden = true; activarBoton();
+  });
+
+  function respuestaLista() {
+    var p = estado.pregunta;
+    if (p.tipo === 'texto') return $('texto').value.trim().length >= 10;
+    if (p.tipo === 'ordenar') return eleccion.length === p.opciones.length;
+    return eleccion !== null;
+  }
+  function activarBoton() { $('responder').disabled = enviando || vencida || !respuestaLista(); }
+
+  $('responder').addEventListener('click', function () { enviar(false); });
+
+  function enviar(porTiempo) {
+    if (enviando || !estado || estado.estado !== 'pregunta') return;
+    var p = estado.pregunta, datos = { accion: 'quizResponder' };
+    if (p.tipo === 'texto') datos.r = $('texto').value;
+    else if (respuestaLista()) datos.r = eleccion;
+    else datos.nada = true;
+    enviando = true; activarBoton();
+    $('errorPreg').textContent = '';
+    $('responder').innerHTML = '<span class="girando"></span>Enviando…';
+    if (porTiempo) $('aviso').textContent = 'Se terminó el tiempo de esta pregunta. Pasamos a la siguiente…';
+    llamar(datos).then(function (r) {
+      $('responder').textContent = p.tipo === 'texto' ? 'Enviar respuesta' : p.tipo === 'ordenar' ? 'Confirmar el orden' : 'Confirmar respuesta';
+      procesar(r);
+    });
+  }
+
+  // ---------- Reloj ----------
+  function ajustarReloj(r) {
+    limite = performance.now() + r.restanteMs;
+    pararReloj();
+    relojId = setInterval(tic, 250);
+    tic();
+  }
+  function pararReloj() { if (relojId) clearInterval(relojId); relojId = 0; }
+  function tic() {
+    var resta = Math.max(0, limite - performance.now());
+    var s = Math.ceil(resta / 1000);
+    $('relojTxt').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+    var frac = resta / (duracion * 1000);
+    $('tiempoBarra').style.width = Math.max(0, Math.min(100, frac * 100)) + '%';
+    var poco = s <= Math.max(15, duracion * 0.2);
+    $('reloj').classList.toggle('poco', poco);
+    $('tiempo').classList.toggle('poco', poco);
+    if (resta <= 0 && !vencida) {
+      vencida = true; pararReloj();
+      if (!enviando) enviar(true);
+    }
+  }
+
+  // ---------- Desarrollo: contador, borrador, sin pegar ----------
+  function contar() { $('cuenta').textContent = $('texto').value.length; }
+  $('texto').addEventListener('input', function () {
+    var largo = this.value.length;
+    if (largo - largoPrevio > 30) log.salto++;
+    largoPrevio = largo;
+    contar(); activarBoton();
+  });
+  function bloquearPegado(e) {
+    e.preventDefault();
+    log.peg++;
+    $('aviso').textContent = 'No se puede pegar texto: escribilo con tus palabras.';
+  }
+  $('texto').addEventListener('paste', bloquearPegado);
+  $('texto').addEventListener('drop', bloquearPegado);
+  $('texto').addEventListener('beforeinput', function (e) {
+    if (/^insertFrom(Paste|Drop|PasteAsQuotation)$/.test(e.inputType || '')) bloquearPegado(e);
+  });
+  function guardarBorrador(keepalive) {
+    if (!estado || estado.estado !== 'pregunta' || estado.pregunta.tipo !== 'texto' || enviando || vencida) return;
+    var v = $('texto').value;
+    if (v === ultimoBorrador) return;
+    ultimoBorrador = v;
+    llamar({ accion: 'quizBorrador', texto: v, keepalive: keepalive }, 0).then(function (r) {
+      if (r && r.ok && r.estado === 'pregunta' && r.idx === estado.idx) ajustarReloj(r);
+      else if (r && r.ok) procesar(r);
+    });
+  }
+  borradorId = setInterval(function () { guardarBorrador(false); }, 15000);
+
+  // Nada para copiar en las preguntas
+  ['copy', 'cut', 'contextmenu'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (!(e.target && e.target.id === 'texto' && ev !== 'contextmenu')) e.preventDefault(); });
+  });
+
+  // ---------- Salidas de la página ----------
+  function salir() {
+    if (!estado || estado.estado !== 'pregunta' || afueraDesde) return;
+    afueraDesde = Date.now(); log.sal++;
+    guardarBorrador(true);
+  }
+  function volver() {
+    if (!afueraDesde) return;
+    log.fuera += Math.round((Date.now() - afueraDesde) / 1000);
+    afueraDesde = 0;
+    if (estado && estado.estado === 'pregunta' && !enviando) {
+      // Al volver, el servidor dice cuánto tiempo queda de verdad (el celular frena los relojes en segundo plano).
+      llamar({ accion: 'quizEstado' }, 1).then(function (r) { if (!enviando) procesar(r); });
+    }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) salir(); else volver(); });
+  window.addEventListener('blur', salir);
+  window.addEventListener('focus', volver);
+
+  // ---------- Tabla como imagen ----------
+  function dibujarTabla(t) {
+    var c = $('tabla'), ancho = c.parentNode.clientWidth - 36;
+    if (ancho < 200) ancho = 300;
+    var dpr = window.devicePixelRatio || 1;
+    var anchos = [0.2, 0.26, 0.3, 0.24].map(function (f) { return f * ancho; });
+    var altoCab = 52, altoFila = 40;
+    var alto = altoCab + altoFila * t.filas.length;
+    c.width = ancho * dpr; c.height = alto * dpr;
+    c.style.width = ancho + 'px'; c.style.height = alto + 'px';
+    var x = c.getContext('2d');
+    x.scale(dpr, dpr);
+    x.fillStyle = '#1e3a8a'; x.fillRect(0, 0, ancho, altoCab);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    var cx = 0;
+    t.cols.forEach(function (col, i) {
+      x.fillStyle = '#fff'; x.font = '700 14px Barlow, system-ui, sans-serif';
+      var lineas = partir(x, col, anchos[i] - 10);
+      lineas.forEach(function (l, k) { x.fillText(l, cx + anchos[i] / 2, altoCab / 2 + (k - (lineas.length - 1) / 2) * 17); });
+      cx += anchos[i];
+    });
+    t.filas.forEach(function (f, r) {
+      var y = altoCab + r * altoFila;
+      x.fillStyle = r % 2 ? '#f5f4f0' : '#ffffff'; x.fillRect(0, y, ancho, altoFila);
+      var cx2 = 0;
+      f.forEach(function (v, i) {
+        x.fillStyle = '#171c2e'; x.font = (i === 0 ? '700 ' : '500 ') + '16px Barlow, system-ui, sans-serif';
+        x.fillText(v, cx2 + anchos[i] / 2, y + altoFila / 2);
+        cx2 += anchos[i];
+      });
+    });
+    x.strokeStyle = '#c9c5bb'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, ancho - 1, alto - 1);
+  }
+  function partir(x, texto, max) {
+    var palabras = texto.split(' '), lineas = [], actual = '';
+    palabras.forEach(function (p) {
+      var prueba = actual ? actual + ' ' + p : p;
+      if (x.measureText(prueba).width > max && actual) { lineas.push(actual); actual = p; } else actual = prueba;
+    });
+    lineas.push(actual);
+    return lineas;
+  }
+
+  // ---------- Arranque ----------
+  $('empezar').addEventListener('click', function () { $('empezar').hidden = true; $('confirmarEmpezar').hidden = false; });
+  $('empezarNo').addEventListener('click', function () { $('confirmarEmpezar').hidden = true; $('empezar').hidden = false; });
+  $('empezarSi').addEventListener('click', function () {
+    this.disabled = true; this.innerHTML = '<span class="girando"></span>Preparando…';
+    var b = this;
+    llamar({ accion: 'quizSeguir' }).then(function (r) { b.disabled = false; b.textContent = 'Sí, empezar ahora'; procesar(r); });
+  });
+  $('seguirParte2').addEventListener('click', function () {
+    this.disabled = true; this.innerHTML = '<span class="girando"></span>Preparando…';
+    var b = this;
+    llamar({ accion: 'quizSeguir' }).then(function (r) { b.disabled = false; b.textContent = 'Empezar la parte 2'; procesar(r); });
+  });
+  $('reintentar').addEventListener('click', cargar);
+
+  function cargar() {
+    if (!/^[a-f0-9]{20}$/.test(codigo)) return error('Este link no es válido. Revisá que lo hayas copiado completo del mensaje que te mandamos.');
+    mostrar('vCargando');
+    estado = null;
+    llamar({ accion: 'quizEstado' }).then(procesar);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(cargar); else cargar();
+})();
+</script>
+</body>
+</html>

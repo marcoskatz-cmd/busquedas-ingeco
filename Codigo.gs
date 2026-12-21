@@ -64,9 +64,11 @@ function doPost(e) {
     if (datos.accion === 'ping') return json_({ ok: true });
     if (datos.accion === 'postular') return json_(postular_(datos));
     if (datos.accion === 'probar') return json_(probar_(datos));
+    if (/^quiz/.test(String(datos.accion))) return json_(quizAccion_(datos)); // ver Quiz.gs
     return json_({ ok: false, error: 'Acción desconocida.' });
   } catch (err) {
     console.error(err && err.stack || err);
+    if (/^quiz/.test(String(datos.accion))) return json_({ ok: false, error: 'Tuvimos un problema de conexión. Probá de nuevo en unos segundos: el tiempo de la pregunta no se pierde por esto.' });
     return json_({ ok: false, error: 'Tuvimos un problema guardando tu postulación. Probá de nuevo en unos minutos.' });
   }
 }
@@ -108,6 +110,8 @@ function postular_(d) {
     lock.releaseLock();
   }
   cache.put(claveDia, String(enviadosHoy + 1), 60 * 60 * 26);
+  // Código del quiz para la entrevista (pestaña QUIZ). Si falla, la postulación ya quedó guardada igual.
+  try { quizSincronizar_(); } catch (err) { console.error('quizSincronizar_: ' + (err && err.stack || err)); }
   return { ok: true };
 }
 
