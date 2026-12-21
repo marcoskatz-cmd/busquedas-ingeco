@@ -1,2 +1,5 @@
 .clasprc.json
 node_modules/
+
+# Preguntas y puntajes del quiz: nunca al repo público
+privado/
