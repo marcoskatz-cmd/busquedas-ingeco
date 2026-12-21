@@ -66,17 +66,30 @@
   .cta-texto .url { font:800 64px/1.05 var(--display); margin-top:12px; letter-spacing:-.005em; }
   .story .cta-texto .url { font-size:76px; }
   .cta-texto .nota { font:500 26px/1.3 var(--cuerpo); color:var(--celeste); margin-top:12px; }
-  .plazo { display:flex; align-items:center; gap:14px; margin-top:16px; padding:12px 20px; border-radius:14px;
-    background:var(--ambar); color:var(--tinta); font:600 27px/1.2 var(--cuerpo); white-space:nowrap; }
   .story { padding-top:200px; }
   .story .titulo { margin-top:50px; margin-bottom:40px; }
   .story h1 { font-size:132px; }
   .story .tarjeta { padding:40px 48px; }
   .story .cta { margin-top:36px; }
-  .plazo svg { flex:none; width:36px; height:36px; }
-  .plazo b { font-weight:800; }
-  .story .plazo { font-size:34px; padding:18px 26px; margin-top:26px; text-align:left; }
-  .story .plazo svg { width:44px; height:44px; }
+  .plazo { position:relative; display:flex; align-items:center; gap:20px; margin-top:22px; padding:14px 28px; border-radius:18px;
+    background:var(--ambar); color:var(--tinta); white-space:nowrap; box-shadow:0 14px 30px rgba(5,12,40,.3); }
+  .plazo svg { flex:none; width:56px; height:56px; }
+  .plazo .hasta { font:700 25px/1.05 var(--display); text-transform:uppercase; letter-spacing:.06em;
+    padding-right:20px; border-right:3px solid rgba(15,26,61,.35); }
+  .plazo .fecha { font:800 54px/1 var(--display); letter-spacing:-.005em; }
+  .story .plazo { margin-top:30px; padding:20px 30px; justify-content:center; }
+  .story .plazo .fecha { font-size:58px; }
+  .og .plazo { display:none; }
+  /* feed: un poco más compacto para darle lugar al plazo */
+  .feed h1 { font-size:96px; }
+  .feed .titulo { margin-top:16px; margin-bottom:24px; }
+  .feed .crece { margin-top:14px; }
+  .feed { padding-top:54px; }
+  .feed .tarjeta { padding:26px 44px; }
+  .feed .tareas { gap:6px; }
+  .feed .chips { margin-top:16px; padding-top:16px; }
+  .feed .cta { margin-top:20px; }
+  .feed .qr { width:160px; height:160px; padding:12px; }
 
   /* Imagen para cuando se comparte el link (WhatsApp, LinkedIn) */
   .og { width:1200px; height:630px; padding:60px 70px; }
@@ -131,9 +144,10 @@
     <div class="cta-texto">
       <div class="postulate">Postulate online</div>
       <div class="url">trabajo.ingecosa.com.ar</div>
-      <div class="plazo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 13v3l2 1.5"/></svg><span>Postulaciones hasta el <b>miércoles 23/12, 23:59 h</b></span></div>
     </div>
   </div>
+
+  <div class="plazo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 13v3l2 1.5"/></svg><span class="hasta">Postulaciones<br>hasta el</span><span class="fecha">Miércoles 23/12 · 23:59 h</span></div>
 
   <div class="cinta abajo"></div>
 </div>
