@@ -13,6 +13,20 @@ var PUESTOS = {
   mantenimiento: 'Encargado/a de Mantenimiento (Ing. Industrial)'
 };
 
+// Hasta cuándo se reciben postulaciones de cada puesto (hora de Argentina). La página muestra la misma fecha.
+var CIERRES = {
+  mantenimiento: { hasta: '2026-12-23T23:59:59-03:00', texto: 'el miércoles 23/12 a las 23:59' }
+};
+// Margen para quien ya estaba completando el formulario a la hora del cierre (subir el CV puede tardar).
+var TOLERANCIA_MIN = 10;
+
+function cerrada_(puesto, ahora) {
+  var c = CIERRES[puesto];
+  if (!c) return null;
+  var limite = new Date(new Date(c.hasta).getTime() + TOLERANCIA_MIN * 60000);
+  return ahora > limite ? 'La búsqueda cerró ' + c.texto + '. ¡Gracias por tu interés en INGECO!' : null;
+}
+
 // Valores permitidos: los mismos botones que muestra el formulario. Si llega otra cosa, se rechaza.
 var OPCIONES = {
   zona: ['Gran San Miguel de Tucumán', 'Interior de Tucumán', 'Otra provincia'],
@@ -62,6 +76,9 @@ function postular_(d) {
   if (d.web) return { ok: true };
   if (Number(d.segundos) < 4) return { ok: true };
 
+  var cierre = cerrada_(String(d.puesto || ''), new Date());
+  if (cierre) return { ok: false, cerrada: true, error: cierre };
+
   var cache = CacheService.getScriptCache();
   var claveDia = 'n_' + Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyyMMdd');
   var enviadosHoy = Number(cache.get(claveDia) || 0);
@@ -102,6 +119,10 @@ function filaDe_(fecha, p, notas) {
 
 /** Valida y alinea la planilla, pero NO guarda nada: sirve para probar el sistema sin dejar filas. */
 function probar_(d) {
+  // ahoraPrueba permite simular otra hora para probar el cierre sin esperar a la fecha.
+  var ahora = d.ahoraPrueba ? new Date(d.ahoraPrueba) : new Date();
+  var cierre = cerrada_(String(d.puesto || ''), ahora);
+  if (cierre) return { ok: false, cerrada: true, error: cierre };
   var p = validar_(d);
   if (p.error) return { ok: false, error: p.error };
   var cfg = asegurarSetup_();
