@@ -1,102 +1,131 @@
 /**
- * Quiz de criterio para entrevistas (trabajo.ingecosa.com.ar/quiz/?c=CODIGO).
+ * Quiz de perfiles para la búsqueda (trabajo.ingecosa.com.ar/quiz/?c=CODIGO).
  *
- * Acá está solo la mecánica. Las preguntas y los puntajes están en privado/QuizContenido.gs, que se sube al
- * Apps Script con clasp pero NO al repo (es público). Sin ese archivo, QUIZ no existe y el quiz no arranca.
+ * Acá está solo la mecánica. Las preguntas y a qué perfil suma cada opción están en privado/QuizPerfiles.gs, que se
+ * sube al Apps Script con clasp pero NO al repo (es público). La clave de prueba sigue en privado/QuizContenido.gs.
  *
- * - Cada postulación recibe un código único (pestaña QUIZ de la planilla, con botón para mandarlo por WhatsApp).
- * - El tiempo lo controla el servidor: cada pregunta tiene su plazo desde que se muestra; si vence, cuenta como
- *   sin responder (en las de desarrollo se guarda lo último que se llegó a escribir) y sigue la próxima.
- * - Una pregunta por vez, sin volver atrás; orden de preguntas y de opciones mezclado para cada candidato.
- * - El candidato nunca recibe puntajes. El estado de cada uno vive en Script Properties (quiz_<código>).
+ * - Lo rinden solo los postulantes marcados en VERDE en la pestaña Postulaciones (quizSincronizar los pasa a la
+ *   pestaña QUIZ PERFILES con su link personal; se conserva el código que ya tenían en la pestaña QUIZ).
+ * - Se habilita solo en QUIZ_HORARIO. Se entra hasta ultimoIngreso; quien ya empezó puede terminar hasta cierre.
+ * - El tiempo lo controla el servidor: si vence una pregunta queda sin responder (en las de desarrollo se guarda lo
+ *   último que se escribió) y sigue la próxima. Una por vez, sin volver atrás; opciones mezcladas para cada uno.
+ * - El candidato nunca recibe los perfiles. El estado de cada uno vive en Script Properties (quiz_<código>).
+ * - Rinden todos a la vez: el candado cubre solo leer y guardar el estado; la planilla se escribe fuera del candado.
  */
 
-var QUIZ_HOJA = 'QUIZ';
+var QUIZ_HORARIO = {
+  abre: '2026-12-30T19:00:00-03:00',
+  ultimoIngreso: '2026-12-30T19:30:00-03:00',
+  cierre: '2026-12-30T20:05:00-03:00', // 5 minutos de margen para quien entra a las 19:30
+  texto: 'el miércoles 30/12 a las 19:00',
+  textoIngreso: '19:30'
+};
+var QUIZ_HOJA = 'QUIZ PERFILES';
+var QUIZ_HOJA_VIEJA = 'QUIZ';
 var QUIZ_LINK = 'https://trabajo.ingecosa.com.ar/quiz/?c=';
-var QUIZ_COLS = ['NOMBRE', 'CELULAR', 'MANDAR', 'ENVIADO', 'ESTADO', 'VERSIÓN', 'EMPEZÓ', 'TERMINÓ', 'MINUTOS',
-  'SALIDAS DE LA PÁGINA', 'PEGADO / SALTOS', 'AUTOMÁTICO (de 27)', 'D1', 'NOTA D1', 'D2', 'NOTA D2', 'D3', 'NOTA D3',
-  'TOTAL (de 36)', 'DETALLE', 'LINK', 'CÓDIGO', 'EMAIL'];
-var QUIZ_ANCHOS = [190, 140, 150, 80, 150, 70, 120, 120, 75, 150, 150, 95, 320, 70, 320, 70, 320, 70, 90, 420, 120, 100, 200];
+var QUIZ_COLS = ['NOMBRE', 'CELULAR', 'ESTADO', 'EMPEZÓ', 'TERMINÓ', 'MINUTOS', 'PERFIL', 'PLANIFICADOR', 'EJECUTOR',
+  'ANALISTA', 'COORDINADOR', 'SIN RESPONDER', 'SALIDAS DE LA PÁGINA', 'PEGADO / SALTOS', 'D1', 'D2', 'D3', 'D4',
+  'DETALLE', 'NOTAS', 'LINK', 'CÓDIGO', 'EMAIL'];
+var QUIZ_ANCHOS = [190, 140, 150, 100, 100, 75, 230, 105, 90, 90, 115, 95, 150, 150, 320, 320, 320, 320, 420, 220, 120, 100, 200];
 var QC = {}; QUIZ_COLS.forEach(function (c, i) { QC[c] = i + 1; });
+var QUIZ_PERFIL = { P: 'Planificador', E: 'Ejecutor', A: 'Analista', C: 'Coordinador' };
 var QUIZ_GRACIA_MS = { mc: 8000, dev: 20000 }; // margen por la demora de la red al enviar justo al final
 var QUIZ_NOMBRE_PRUEBA = 'PRUEBA Quiz (borrar)';
 var QUIZ_ERR_LINK = 'Este link no es válido. Revisá que lo hayas copiado completo del mensaje que te mandamos.';
 
 function quizAccion_(d) {
-  if (typeof QUIZ === 'undefined') return { ok: false, error: 'El cuestionario no está disponible en este momento.' };
+  if (typeof PERFILES_QUIZ === 'undefined') return { ok: false, error: 'El cuestionario no está disponible en este momento.' };
   if (d.accion === 'quizSincronizar') return { ok: true, nuevos: quizSincronizar_() };
   if (d.accion === 'quizPrueba') return quizPrueba_(d);
 
   var t = String(d.t || '');
   if (!/^[a-f0-9]{20}$/.test(t)) return { ok: false, invalido: true, error: QUIZ_ERR_LINK };
+  var props = PropertiesService.getScriptProperties();
   var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
+  var st, resp, volcar, ahora;
+  lock.waitLock(20000);
   try {
-    var props = PropertiesService.getScriptProperties();
     var crudo = props.getProperty('quiz_' + t);
-    if (!crudo) return { ok: false, invalido: true, error: QUIZ_ERR_LINK };
-    var st = JSON.parse(crudo);
-    var ahora = Date.now() + (st.prueba && d.adelantarMs ? Number(d.adelantarMs) || 0 : 0);
-    st.sucio = false;
-
-    if (st.estado === 'curso' && d.log && Number(d.idx) === st.actual) st.logActual = quizLog_(d.log, st.actual);
-
-    var aviso = '';
-    if (d.accion === 'quizSeguir') {
-      if (st.estado === 'nuevo') quizEmpezar_(st, ahora);
-      else if (st.estado === 'curso') {
-        quizVencidas_(st, ahora);
-        if (st.estado === 'curso' && !st.inicio[st.actual]) st.inicio[st.actual] = ahora;
-      }
-    } else if (d.accion === 'quizResponder') {
-      if (st.estado === 'curso') {
-        quizVencidas_(st, ahora);
-        var ini = st.inicio[st.actual], o = st.orden[st.actual];
-        if (st.estado === 'curso' && d.nada === true && Number(d.idx) === st.actual && ini) {
-          // La página avisa que se terminó el tiempo sin respuesta completa: se pasa a la próxima sin esperar el margen.
-          if (ahora >= ini + quizPreg_(o).seg * 1000 - 3000) {
-            quizRegistrar_(st, st.actual, o.k === 'dev' ? { puntos: null, texto: st.borr || '', vencida: true } : { puntos: 0, vencida: true },
-              ini + quizPreg_(o).seg * 1000);
-          }
-        } else if (st.estado === 'curso' && Number(d.idx) === st.actual && ini) {
-          var r = quizCorregir_(st, st.actual, d.r);
-          if (r.error) return { ok: false, error: r.error };
-          quizRegistrar_(st, st.actual, r, ahora);
-        } else {
-          aviso = 'Esa respuesta llegó cuando ya se había terminado el tiempo.';
-        }
-      }
-    } else if (d.accion === 'quizBorrador') {
-      if (st.estado === 'curso' && Number(d.idx) === st.actual && st.orden[st.actual].k === 'dev') {
-        st.borr = quizTexto_(d.texto, QUIZ.dev[st.orden[st.actual].i].max);
-      }
-    } else if (d.accion !== 'quizEstado') {
-      return { ok: false, error: 'Acción desconocida.' };
-    }
-
-    if (st.estado === 'curso') quizVencidas_(st, ahora);
-    var resp = quizVista_(st, ahora);
-    if (aviso) resp.aviso = aviso;
-
-    if (st.sucio) quizVolcar_(st, ahora);
-    if (st.estado === 'fin') st = { t: st.t, nombre: st.nombre, email: st.email, estado: 'fin', prueba: st.prueba };
+    st = crudo ? JSON.parse(crudo) : null;
+    if (!st || !st.perfil) return { ok: false, invalido: true, error: QUIZ_ERR_LINK };
+    ahora = st.prueba && d.ahoraPrueba ? Number(d.ahoraPrueba) : Date.now();
+    var conHorario = !st.prueba || !!d.ahoraPrueba;
+    resp = quizPaso_(st, d, ahora, conHorario);
+    volcar = st.sucio || (st.estado === 'fin' && !st.volcado);
     delete st.sucio;
-    props.setProperty('quiz_' + t, JSON.stringify(st));
-    return resp;
+    var nuevo = JSON.stringify(st);
+    if (nuevo !== crudo) props.setProperty('quiz_' + t, nuevo);
   } finally {
     lock.releaseLock();
   }
+  if (volcar) {
+    // Si la planilla falla, la respuesta ya quedó guardada: se reintenta en la próxima llamada o con quizVolcarTodo.
+    try {
+      quizVolcar_(st, ahora);
+      if (st.estado === 'fin') {
+        st.volcado = true;
+        props.setProperty('quiz_' + t, JSON.stringify(st)); // terminado: ya no cambia más
+      }
+    } catch (err) { console.error('quizVolcar_ ' + t + ': ' + (err && err.stack || err)); }
+  }
+  return resp;
+}
+
+/** Un pedido de la página: actualiza st y devuelve lo que se ve. No toca la planilla. */
+function quizPaso_(st, d, ahora, conHorario) {
+  if (st.estado === 'curso' && d.log && Number(d.idx) === st.actual) st.logActual = quizLog_(d.log, st.actual);
+
+  if (st.estado === 'nuevo' && conHorario) {
+    var primer = quizPrimerNombre_(st);
+    var abre = new Date(QUIZ_HORARIO.abre).getTime();
+    if (ahora < abre) return { ok: true, estado: 'espera', nombre: primer, cuando: QUIZ_HORARIO.texto, hasta: QUIZ_HORARIO.textoIngreso, faltanMs: abre - ahora };
+    if (ahora > new Date(QUIZ_HORARIO.ultimoIngreso).getTime()) return { ok: true, estado: 'cerrado', nombre: primer, hasta: QUIZ_HORARIO.textoIngreso };
+  }
+
+  var aviso = '';
+  if (d.accion === 'quizSeguir') {
+    if (st.estado === 'nuevo') quizEmpezar_(st, ahora);
+    else if (st.estado === 'curso') {
+      quizVencidas_(st, ahora, conHorario);
+      if (st.estado === 'curso' && !st.inicio[st.actual]) st.inicio[st.actual] = ahora;
+    }
+  } else if (d.accion === 'quizResponder') {
+    if (st.estado === 'curso') {
+      quizVencidas_(st, ahora, conHorario);
+      var ini = st.inicio[st.actual], o = st.orden[st.actual];
+      if (st.estado === 'curso' && d.nada === true && Number(d.idx) === st.actual && ini) {
+        // La página avisa que se terminó el tiempo sin respuesta: se pasa a la próxima sin esperar el margen.
+        if (ahora >= ini + quizPreg_(o).seg * 1000 - 3000) {
+          quizRegistrar_(st, st.actual, quizVencida_(st, o), ini + quizPreg_(o).seg * 1000);
+        }
+      } else if (st.estado === 'curso' && Number(d.idx) === st.actual && ini) {
+        var r = quizLeer_(st, st.actual, d.r);
+        if (r.error) return { ok: false, error: r.error };
+        quizRegistrar_(st, st.actual, r, ahora);
+      } else {
+        aviso = 'Esa respuesta llegó cuando ya se había terminado el tiempo.';
+      }
+    }
+  } else if (d.accion === 'quizBorrador') {
+    if (st.estado === 'curso' && Number(d.idx) === st.actual && st.orden[st.actual].k === 'dev') {
+      quizVencidas_(st, ahora, conHorario);
+      if (st.estado === 'curso' && Number(d.idx) === st.actual) st.borr = quizTexto_(d.texto, PERFILES_QUIZ.dev[st.orden[st.actual].i].max);
+    }
+  } else if (d.accion !== 'quizEstado') {
+    return { ok: false, error: 'Acción desconocida.' };
+  }
+
+  if (st.estado === 'curso') quizVencidas_(st, ahora, conHorario);
+  var resp = quizVista_(st, ahora);
+  if (aviso) resp.aviso = aviso;
+  return resp;
 }
 
 function quizEmpezar_(st, ahora) {
-  var v = st.forzarV || quizVersionMenosUsada_();
-  var mc = QUIZ.mc.map(function (q, i) {
-    var n = q.tipo === 'ordenar' ? q[v].items.length : q[v].opciones.length;
-    var perm = []; for (var j = 0; j < n; j++) perm.push(j);
-    return { k: 'mc', i: i, perm: q.ordenFijo ? perm : quizMezclar_(perm) };
+  var mc = PERFILES_QUIZ.mc.map(function (q, i) {
+    return { k: 'mc', i: i, perm: quizMezclar_(q.opciones.map(function (x, j) { return j; })) };
   });
-  st.v = v;
-  st.orden = quizMezclar_(mc).concat(QUIZ.dev.map(function (q, i) { return { k: 'dev', i: i }; }));
+  st.orden = mc.concat(PERFILES_QUIZ.dev.map(function (q, i) { return { k: 'dev', i: i }; }));
   st.actual = 0;
   st.inicio = [ahora];
   st.resp = [];
@@ -104,26 +133,32 @@ function quizEmpezar_(st, ahora) {
   st.estado = 'curso';
   st.empezo = ahora;
   st.sucio = true;
-  st.recienEmpezado = true;
 }
 
-/** Marca como sin responder las preguntas cuyo tiempo (más el margen) ya pasó, y avanza. */
-function quizVencidas_(st, ahora) {
+function quizVencida_(st, o) {
+  return o.k === 'dev' ? { texto: st.borr || '', vencida: true } : { vencida: true };
+}
+
+/** Marca como sin responder las preguntas cuyo tiempo (más el margen) ya pasó, y avanza. Al cierre termina todo. */
+function quizVencidas_(st, ahora, conHorario) {
+  var cierre = conHorario ? new Date(QUIZ_HORARIO.cierre).getTime() : Infinity;
   while (st.estado === 'curso') {
-    var idx = st.actual, ini = st.inicio[idx];
+    var idx = st.actual, ini = st.inicio[idx], o = st.orden[idx];
+    if (ahora > cierre) {
+      if (!ini) st.inicio[idx] = cierre;
+      quizRegistrar_(st, idx, quizVencida_(st, o), cierre);
+      continue;
+    }
     if (!ini) return;
-    var o = st.orden[idx];
     var seg = quizPreg_(o).seg;
     if (ahora <= ini + seg * 1000 + QUIZ_GRACIA_MS[o.k]) return;
-    var r = o.k === 'dev' ? { puntos: null, texto: st.borr || '', vencida: true } : { puntos: 0, vencida: true };
-    quizRegistrar_(st, idx, r, ini + seg * 1000);
+    quizRegistrar_(st, idx, quizVencida_(st, o), ini + seg * 1000);
   }
 }
 
 function quizRegistrar_(st, idx, r, cuando) {
-  var o = st.orden[idx];
   var log = (st.logActual && st.logActual.idx === idx) ? st.logActual : { sal: 0, fuera: 0, peg: 0, salto: 0 };
-  r.seg = Math.max(0, Math.round((cuando - st.inicio[idx]) / 1000));
+  r.seg = Math.max(0, Math.min(quizPreg_(st.orden[idx]).seg, Math.round((cuando - st.inicio[idx]) / 1000)));
   r.sal = log.sal; r.fuera = log.fuera; r.peg = log.peg; r.salto = log.salto;
   st.resp[idx] = r;
   st.borr = '';
@@ -133,65 +168,64 @@ function quizRegistrar_(st, idx, r, cuando) {
   if (st.actual >= st.orden.length) { st.estado = 'fin'; st.termino = cuando; }
 }
 
-/** Valida la respuesta que mandó la página y calcula el puntaje (las posiciones llegan en el orden mostrado). */
-function quizCorregir_(st, idx, r) {
+/** Valida la respuesta que mandó la página (la posición llega en el orden mostrado). */
+function quizLeer_(st, idx, r) {
   var o = st.orden[idx];
-  if (o.k === 'dev') {
-    var texto = quizTexto_(r, QUIZ.dev[o.i].max);
-    return { puntos: null, texto: texto };
-  }
-  var q = QUIZ.mc[o.i], c = q[st.v];
-  if (q.tipo === 'ordenar') {
-    if (!Array.isArray(r) || r.length !== o.perm.length) return { error: 'Falta ordenar todos los problemas.' };
-    var orig = r.map(function (x) { return o.perm[Number(x)]; });
-    var vistos = {};
-    for (var i = 0; i < orig.length; i++) {
-      if (orig[i] === undefined || vistos[orig[i]]) return { error: 'Falta ordenar todos los problemas.' };
-      vistos[orig[i]] = true;
-    }
-    var perfecto = orig.every(function (x, i) { return x === i; });
-    var p = perfecto ? 3 : orig[0] === 0 ? 2 : orig[0] === 1 ? 1 : 0;
-    return { puntos: p, eleccion: orig.map(function (x) { return x + 1; }).join(' → ') };
-  }
+  if (o.k === 'dev') return { texto: quizTexto_(r, PERFILES_QUIZ.dev[o.i].max) };
   if (r === null || r === undefined || r === '') return { error: 'Elegí una opción.' };
   var j = o.perm[Number(r)];
   if (j === undefined) return { error: 'Elegí una opción.' };
-  return { puntos: c.opciones[j][1], eleccion: c.opciones[j][0] };
+  return { op: j };
 }
 
-/** Lo que ve la página: nunca incluye puntajes. */
+/** Suma por perfil. Si los dos primeros quedan a 1 punto o menos, es mixto. */
+function quizPerfil_(resp, orden) {
+  var s = { P: 0, E: 0, A: 0, C: 0 }, sin = 0;
+  orden.forEach(function (o, i) {
+    if (o.k !== 'mc' || !resp[i]) return;
+    if (resp[i].op === undefined) sin++; else s[PERFILES_QUIZ.mc[o.i].opciones[resp[i].op][0]]++;
+  });
+  var l = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; });
+  var nombres = function (ks) { return ks.map(function (k) { return QUIZ_PERFIL[k]; }).join(' / '); };
+  var segundos = l.slice(1).filter(function (k) { return s[k] === s[l[1]]; });
+  var texto = s[l[0]] === 0 ? 'Sin respuestas'
+    : s[l[0]] - s[l[1]] <= 1 && s[l[1]] > 0 ? 'Mixto: ' + nombres([l[0]].concat(segundos))
+    : nombres([l[0]]) + (s[l[1]] > 0 ? ' · secundario: ' + nombres(segundos) : '');
+  return { suma: s, sin: sin, texto: texto };
+}
+
+function quizPrimerNombre_(st) {
+  var p = String(st.nombre || '').trim().split(' ')[0].toLowerCase();
+  return p.charAt(0).toUpperCase() + p.slice(1);
+}
+
+/** Lo que ve la página: nunca incluye los perfiles. */
 function quizVista_(st, ahora) {
-  var primer = String(st.nombre || '').split(' ')[0];
-  var total = QUIZ.mc.length + QUIZ.dev.length;
+  var primer = quizPrimerNombre_(st), Q = PERFILES_QUIZ;
+  var total = Q.mc.length + Q.dev.length;
   if (st.estado === 'nuevo') {
-    var minutos = Math.round((QUIZ.mc.concat(QUIZ.dev).reduce(function (s, q) { return s + q.seg; }, 0)) / 60);
-    return { ok: true, estado: 'nuevo', nombre: primer, total: total, nMc: QUIZ.mc.length, nDev: QUIZ.dev.length, minutos: minutos };
+    var minutos = Math.round((Q.mc.concat(Q.dev).reduce(function (s, q) { return s + q.seg; }, 0)) / 60);
+    return { ok: true, estado: 'nuevo', nombre: primer, total: total, nMc: Q.mc.length, nDev: Q.dev.length, minutos: minutos };
   }
   if (st.estado === 'fin') return { ok: true, estado: 'fin', nombre: primer };
 
   var idx = st.actual, o = st.orden[idx];
   if (!st.inicio[idx]) {
     if (o.k === 'dev' && idx > 0 && st.orden[idx - 1].k === 'mc') {
-      return { ok: true, estado: 'parte2', nombre: primer, n: idx + 1, total: total, nDev: QUIZ.dev.length,
-        minutosDev: Math.round(QUIZ.dev[0].seg / 60), maxDev: QUIZ.dev[0].max };
+      return { ok: true, estado: 'parte2', nombre: primer, n: idx + 1, total: total, nDev: Q.dev.length };
     }
     st.inicio[idx] = ahora;
   }
-  var q = quizPreg_(o), preg;
-  if (o.k === 'dev') {
-    preg = { tipo: 'texto', texto: q[st.v], max: q.max, borrador: st.borr || '' };
-  } else {
-    var c = q[st.v];
-    preg = q.tipo === 'ordenar'
-      ? { tipo: 'ordenar', texto: c.texto, opciones: o.perm.map(function (j) { return c.items[j]; }) }
-      : { tipo: 'opciones', texto: c.texto, tabla: c.tabla || null, opciones: o.perm.map(function (j) { return c.opciones[j][0]; }) };
-  }
+  var q = quizPreg_(o);
+  var preg = o.k === 'dev'
+    ? { tipo: 'texto', texto: q.texto, max: q.max, borrador: st.borr || '' }
+    : { tipo: 'opciones', texto: q.texto, opciones: o.perm.map(function (j) { return q.opciones[j][1]; }) };
   preg.seg = q.seg;
   return { ok: true, estado: 'pregunta', nombre: primer, n: idx + 1, total: total, idx: idx, parte: o.k === 'mc' ? 1 : 2,
     pregunta: preg, restanteMs: Math.max(0, st.inicio[idx] + q.seg * 1000 - ahora) };
 }
 
-function quizPreg_(o) { return o.k === 'mc' ? QUIZ.mc[o.i] : QUIZ.dev[o.i]; }
+function quizPreg_(o) { return o.k === 'mc' ? PERFILES_QUIZ.mc[o.i] : PERFILES_QUIZ.dev[o.i]; }
 
 function quizLog_(l, idx) {
   function n(x, max) { x = Math.round(Number(x) || 0); return Math.max(0, Math.min(x, max)); }
@@ -209,20 +243,6 @@ function quizMezclar_(a) {
     var x = a[i]; a[i] = a[j]; a[j] = x;
   }
   return a;
-}
-
-function quizVersionMenosUsada_() {
-  var cuenta = { A: 0, B: 0, C: 0 };
-  var hoja = quizHoja_();
-  var n = hoja.getLastRow();
-  if (n > 1) {
-    var filas = hoja.getRange(2, 1, n - 1, QC['VERSIÓN']).getValues();
-    filas.forEach(function (f) {
-      if (f[QC['NOMBRE'] - 1] !== QUIZ_NOMBRE_PRUEBA && cuenta[f[QC['VERSIÓN'] - 1]] !== undefined) cuenta[f[QC['VERSIÓN'] - 1]]++;
-    });
-  }
-  var min = Math.min(cuenta.A, cuenta.B, cuenta.C);
-  return quizMezclar_(['A', 'B', 'C'].filter(function (v) { return cuenta[v] === min; }))[0];
 }
 
 // ---------- Planilla ----------
@@ -243,49 +263,55 @@ function quizHoja_() {
   hoja.getRange(2, 1, filas, QUIZ_COLS.length).setVerticalAlignment('top');
   hoja.getRange(2, QC['CELULAR'], filas, 1).setNumberFormat('@');
   hoja.getRange(2, QC['EMPEZÓ'], filas, 2).setNumberFormat('dd/mm hh:mm');
-  ['D1', 'D2', 'D3', 'DETALLE'].forEach(function (c) { hoja.getRange(2, QC[c], filas, 1).setWrap(true); });
-  var regla = SpreadsheetApp.newDataValidation().requireValueInList(['0', '1', '2', '3'], true).setAllowInvalid(false)
-    .setHelpText('Nota de 0 a 3 (ver la guía en el encabezado)').build();
-  ['NOTA D1', 'NOTA D2', 'NOTA D3'].forEach(function (c) {
-    hoja.getRange(2, QC[c], filas, 1).setDataValidation(regla).setHorizontalAlignment('center').setBackground('#fff1cf');
-    hoja.getRange(1, QC[c]).setNote(QUIZ_GUIA_NOTA);
-  });
-  hoja.getRange(2, QC['AUTOMÁTICO (de 27)'], filas, 1).setHorizontalAlignment('center');
-  hoja.getRange(2, QC['TOTAL (de 36)'], filas, 1).setHorizontalAlignment('center').setFontWeight('bold');
-  hoja.getRange(1, QC['MANDAR']).setNote('Abre WhatsApp con el mensaje y el link listos para mandarle al candidato. Después tildá ENVIADO.');
+  ['PERFIL', 'D1', 'D2', 'D3', 'D4', 'DETALLE', 'NOTAS'].forEach(function (c) { hoja.getRange(2, QC[c], filas, 1).setWrap(true); });
+  PERFILES_QUIZ.dev.forEach(function (q) { hoja.getRange(1, QC[q.id]).setNote(q.id + ' · ' + q.tema + ':\n' + q.texto); });
+  hoja.getRange(1, QC['PERFIL']).setNote('Perfil con más respuestas y el que le sigue. Si quedan a 1 punto o menos, es mixto. No hay respuestas correctas.');
   hoja.getRange(1, QC['PEGADO / SALTOS']).setNote('Solo en las de desarrollo. Intentos de pegar: se bloquean, pero quedan anotados. ' +
     'Saltos: veces que apareció mucho texto de golpe (más de 30 letras juntas); un dictado por voz también puede dar un salto.');
   hoja.getRange(1, QC['SALIDAS DE LA PÁGINA']).setNote('Veces que salió de la página del cuestionario (cambió de pestaña o de aplicación) y cuánto tiempo estuvo afuera en total.');
-  hoja.getRange(1, QC['AUTOMÁTICO (de 27)']).setNote('Suma de las 9 de opción múltiple (3, 2, 1 o 0 cada una). El candidato no ve el puntaje.');
-  hoja.getRange(1, QC['TOTAL (de 36)']).setNote('Automático + tus tres notas de desarrollo.');
-  hoja.getRange(1, QC['DETALLE']).setNote('Pregunta por pregunta: puntos, tiempo usado y qué eligió. Sirve para repreguntar en la entrevista.');
+  hoja.getRange(1, QC['DETALLE']).setNote('Pregunta por pregunta: perfil, tiempo usado y qué eligió. Sirve para repreguntar en la entrevista.');
   return hoja;
 }
 
-/** Crea el código y la fila de QUIZ para cada postulación que todavía no tiene (una por mail). Devuelve cuántas creó. */
+/** ¿El color de fondo (#rrggbb) es verde? Sirve para cualquier tono; el amarillo y el rojo no pasan. */
+function quizEsVerde_(hex) {
+  var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return false;
+  var r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
+  return g > r + 15 && g > b + 15;
+}
+
+/** Pasa a QUIZ PERFILES a los postulantes marcados en verde que todavía no están (uno por mail). Devuelve cuántos sumó. */
 function quizSincronizar_() {
+  if (typeof PERFILES_QUIZ === 'undefined') return 0;
   var cfg = asegurarSetup_();
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    var post = SpreadsheetApp.openById(cfg.sheetId).getSheetByName('Postulaciones');
-    var hoja = quizHoja_();
-    var tienen = {};
+    var ss = SpreadsheetApp.openById(cfg.sheetId);
+    var post = ss.getSheetByName('Postulaciones');
+    var n = post.getLastRow();
+    if (n < 2) return 0;
+    var hoja = quizHoja_(), tienen = {}, viejos = {};
     if (hoja.getLastRow() > 1) {
       hoja.getRange(2, QC['EMAIL'], hoja.getLastRow() - 1, 1).getValues().forEach(function (f) { tienen[String(f[0]).toLowerCase()] = true; });
     }
-    var n = post.getLastRow();
-    if (n < 2) return 0;
+    var vieja = ss.getSheetByName(QUIZ_HOJA_VIEJA);
+    if (vieja && vieja.getLastRow() > 1) {
+      var v = vieja.getDataRange().getValues(), cE = v[0].indexOf('EMAIL'), cC = v[0].indexOf('CÓDIGO');
+      if (cE >= 0 && cC >= 0) v.slice(1).forEach(function (f) { viejos[String(f[cE]).toLowerCase()] = String(f[cC]); });
+    }
     var filas = post.getRange(2, 1, n - 1, COLUMNAS.length).getValues();
+    var fondos = post.getRange(2, COL['NOMBRE Y APELLIDO'], n - 1, 1).getBackgrounds();
     var props = PropertiesService.getScriptProperties();
     var nuevos = 0;
-    filas.forEach(function (f) {
+    filas.forEach(function (f, i) {
       var nombre = String(f[COL['NOMBRE Y APELLIDO'] - 1]).trim();
       var email = String(f[COL['EMAIL'] - 1]).trim().toLowerCase();
-      if (!email || nombre === NOMBRE_PRUEBA || tienen[email]) return;
+      if (!email || nombre === NOMBRE_PRUEBA || tienen[email] || !quizEsVerde_(fondos[i][0])) return;
       tienen[email] = true;
-      var t = quizCodigoNuevo_();
-      props.setProperty('quiz_' + t, JSON.stringify({ t: t, nombre: nombre, email: email, estado: 'nuevo' }));
+      var t = /^[a-f0-9]{20}$/.test(viejos[email] || '') ? viejos[email] : quizCodigoNuevo_();
+      props.setProperty('quiz_' + t, JSON.stringify({ t: t, nombre: nombre, email: email, estado: 'nuevo', perfil: true }));
       quizAgregarFila_(hoja, t, nombre, String(f[COL['CELULAR'] - 1]), email);
       nuevos++;
     });
@@ -304,22 +330,10 @@ function quizAgregarFila_(hoja, t, nombre, celular, email) {
   fila[QC['NOMBRE'] - 1] = seguro_(nombre);
   fila[QC['ESTADO'] - 1] = 'Sin empezar';
   fila[QC['LINK'] - 1] = QUIZ_LINK + t;
-  fila[QC['CÓDIGO'] - 1] = t;
+  fila[QC['CÓDIGO'] - 1] = "'" + t; // con apóstrofo: un código tipo 123e45 se leería como número
   fila[QC['EMAIL'] - 1] = seguro_(email);
   hoja.appendRow(fila);
-  var r = hoja.getLastRow();
-  hoja.getRange(r, QC['CELULAR']).setNumberFormat('@').setValue(celular);
-  hoja.getRange(r, QC['ENVIADO']).insertCheckboxes();
-  hoja.getRange(r, QC['TOTAL (de 36)']).setFormulaR1C1(
-    '=IF(RC[-7]="";"";RC[-7]+N(RC[-5])+N(RC[-3])+N(RC[-1]))');
-  var digitos = celular.replace(/\D/g, '');
-  if (digitos.length >= 12) {
-    var msg = 'Hola ' + nombre.split(' ')[0] + ', te escribimos de INGECO por tu postulación a Encargado/a de Mantenimiento. ' +
-      'El siguiente paso es un cuestionario de unos 30 minutos, con tiempo por pregunta. Hacelo desde el celular o la compu ' +
-      'cuando tengas un rato tranquilo y sin interrupciones: ' + QUIZ_LINK + t;
-    hoja.getRange(r, QC['MANDAR']).setFormula('=HYPERLINK("https://wa.me/' + digitos + '?text=' +
-      encodeURIComponent(msg).replace(/"/g, '%22') + '";"Mandar por WhatsApp")');
-  }
+  hoja.getRange(hoja.getLastRow(), QC['CELULAR']).setNumberFormat('@').setValue(celular);
 }
 
 function quizFilaDe_(hoja, t) {
@@ -329,56 +343,62 @@ function quizFilaDe_(hoja, t) {
   return c ? c.getRow() : 0;
 }
 
-/** Escribe el avance en la fila del candidato. No toca las columnas que completa Marcos (ENVIADO, NOTA D1-D3). */
+/** Columnas ESTADO a DETALLE de la fila del candidato. */
+function quizBloque_(st, ahora) {
+  var sal = 0, fuera = 0, peg = 0, salto = 0, detalle = [], textos = {};
+  st.orden.forEach(function (o, i) {
+    var r = st.resp[i];
+    if (!r) return;
+    var q = quizPreg_(o);
+    sal += r.sal || 0; fuera += r.fuera || 0;
+    var linea = q.id + ' ' + q.tema + ' · ';
+    if (o.k === 'mc') {
+      linea += r.op === undefined ? 'sin responder (se le acabó el tiempo)'
+        : QUIZ_PERFIL[q.opciones[r.op][0]] + ' · ' + r.seg + ' s · «' + recortar_(q.opciones[r.op][1], 70) + '»';
+    } else {
+      peg += r.peg || 0; salto += r.salto || 0;
+      textos[q.id] = r.texto || '';
+      linea += (r.texto || '').length + ' caracteres · ' + Math.floor(r.seg / 60) + ':' + ('0' + r.seg % 60).slice(-2) + ' min' +
+        (r.vencida ? ' · se le acabó el tiempo (quedó lo último que escribió)' : '');
+    }
+    if (r.sal) linea += ' · salió ' + r.sal + (r.sal === 1 ? ' vez' : ' veces');
+    if (r.peg) linea += ' · intentó pegar ' + r.peg;
+    if (r.salto) linea += ' · ' + r.salto + (r.salto === 1 ? ' salto' : ' saltos');
+    detalle.push(linea);
+  });
+  var pf = quizPerfil_(st.resp, st.orden), fin = st.estado === 'fin';
+  return [fin ? 'Terminado' : 'En curso (' + (st.actual + 1) + ' de ' + st.orden.length + ')',
+    new Date(st.empezo), fin ? new Date(st.termino) : '', Math.round(((st.termino || ahora) - st.empezo) / 6000) / 10,
+    fin || st.actual >= PERFILES_QUIZ.mc.length ? pf.texto : '', pf.suma.P, pf.suma.E, pf.suma.A, pf.suma.C, pf.sin,
+    sal ? sal + (sal === 1 ? ' vez' : ' veces') + ' · ' + quizDuracion_(fuera) + ' afuera' : 'Ninguna',
+    [peg ? peg + ' intento' + (peg === 1 ? '' : 's') + ' de pegar' : '', salto ? salto + ' salto' + (salto === 1 ? '' : 's') : '']
+      .filter(String).join(' · ') || 'Nada',
+    seguro_(textos.D1 || ''), seguro_(textos.D2 || ''), seguro_(textos.D3 || ''), seguro_(textos.D4 || ''), detalle.join('\n')];
+}
+
+/** Escribe el avance en la fila del candidato. No toca NOTAS. */
 function quizVolcar_(st, ahora) {
   var hoja = quizHoja_();
   var r = quizFilaDe_(hoja, st.t);
-  if (!r) { console.error('Fila de QUIZ no encontrada para ' + st.t); return; }
-
-  if (st.recienEmpezado) {
-    QUIZ.dev.forEach(function (q) {
-      hoja.getRange(r, QC[q.id]).setNote(q.id + ' · ' + q.tema + ' (versión ' + st.v + '):\n' + q[st.v]);
-    });
-    delete st.recienEmpezado;
-  }
-
-  var auto = 0, sal = 0, fuera = 0, peg = 0, salto = 0, detalle = [], textos = {};
-  st.orden.forEach(function (o, i) {
-    var r2 = st.resp[i];
-    if (!r2) return;
-    var q = quizPreg_(o);
-    sal += r2.sal || 0; fuera += r2.fuera || 0;
-    var linea = q.id + ' ' + q.tema + ' · ';
-    if (o.k === 'mc') {
-      auto += r2.puntos;
-      linea += r2.vencida ? '0/3 · se le acabó el tiempo' : r2.puntos + '/3 · ' + r2.seg + ' s · «' + recortar_(r2.eleccion, 70) + '»';
-    } else {
-      peg += r2.peg || 0; salto += r2.salto || 0;
-      textos[q.id] = r2.texto || '';
-      linea += (r2.texto || '').length + ' caracteres · ' + Math.floor(r2.seg / 60) + ':' + ('0' + r2.seg % 60).slice(-2) + ' min' +
-        (r2.vencida ? ' · se le acabó el tiempo (quedó lo último que escribió)' : '');
-    }
-    if (r2.sal) linea += ' · salió ' + r2.sal + (r2.sal === 1 ? ' vez' : ' veces');
-    if (r2.peg) linea += ' · intentó pegar ' + r2.peg;
-    if (r2.salto) linea += ' · ' + r2.salto + (r2.salto === 1 ? ' salto' : ' saltos');
-    detalle.push(linea);
-  });
-
-  var estado = st.estado === 'fin' ? 'Terminado' : 'En curso (' + (st.actual + 1) + ' de ' + st.orden.length + ')';
-  var fin = st.estado === 'fin' ? new Date(st.termino) : '';
-  var minutos = Math.round(((st.termino || ahora) - st.empezo) / 6000) / 10;
-  var bloque = [estado, st.v, new Date(st.empezo), fin, minutos,
-    sal ? sal + (sal === 1 ? ' vez' : ' veces') + ' · ' + quizDuracion_(fuera) + ' afuera' : 'Ninguna',
-    (peg || salto) ? [peg ? peg + ' intento' + (peg === 1 ? '' : 's') + ' de pegar' : '', salto ? salto + ' salto' + (salto === 1 ? '' : 's') : '']
-      .filter(String).join(' · ') : 'Nada',
-    auto, seguro_(textos.D1 || '')];
+  if (!r) throw new Error('Fila no encontrada en ' + QUIZ_HOJA);
+  var bloque = quizBloque_(st, ahora);
   hoja.getRange(r, QC['ESTADO'], 1, bloque.length).setValues([bloque]);
-  hoja.getRange(r, QC['D2']).setValue(seguro_(textos.D2 || ''));
-  hoja.getRange(r, QC['D3']).setValue(seguro_(textos.D3 || ''));
-  hoja.getRange(r, QC['DETALLE']).setValue(detalle.join('\n'));
-  var colorSal = sal >= 3 ? '#fbe6dc' : null;
-  hoja.getRange(r, QC['SALIDAS DE LA PÁGINA']).setBackground(colorSal);
-  hoja.getRange(r, QC['PEGADO / SALTOS']).setBackground((peg || salto) ? '#fbe6dc' : null);
+}
+
+/** Para correr a mano después del cierre: termina a los que quedaron a medias y reescribe todas las filas. */
+function quizVolcarTodo() {
+  var props = PropertiesService.getScriptProperties(), todas = props.getProperties(), ahora = Date.now();
+  Object.keys(todas).forEach(function (k) {
+    if (k.indexOf('quiz_') !== 0) return;
+    var st = JSON.parse(todas[k]);
+    if (!st.perfil || st.estado === 'nuevo') return;
+    if (st.estado === 'curso') {
+      quizVencidas_(st, ahora, !st.prueba);
+      delete st.sucio;
+      props.setProperty(k, JSON.stringify(st));
+    }
+    quizVolcar_(st, ahora);
+  });
 }
 
 function quizDuracion_(s) {
@@ -387,34 +407,31 @@ function quizDuracion_(s) {
 
 function recortar_(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
-/** Link de prueba reiniciable (para Marcos y para probar el sistema). Pide la clave privada. */
+/** Link de prueba reiniciable, sin horario (para Marcos y para probar el sistema). Pide la clave privada. */
 function quizPrueba_(d) {
-  if (String(d.clave || '') !== QUIZ_CLAVE_PRUEBA) return { ok: false, error: 'Clave incorrecta.' };
+  if (typeof QUIZ_CLAVE_PRUEBA === 'undefined' || String(d.clave || '') !== QUIZ_CLAVE_PRUEBA) return { ok: false, error: 'Clave incorrecta.' };
+  return quizLinkPrueba_(!!d.borrar);
+}
+
+/** Desde el editor de Apps Script: deja el link de prueba listo para usar y lo muestra en el registro. */
+function crearLinkDePrueba() { console.log(quizLinkPrueba_(false).link); }
+
+function quizLinkPrueba_(borrar) {
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
     var hoja = quizHoja_();
     var props = PropertiesService.getScriptProperties();
-    var n = hoja.getLastRow(), r = 0, t = '';
-    if (n > 1) {
-      var c = hoja.getRange(2, QC['NOMBRE'], n - 1, 1).createTextFinder(QUIZ_NOMBRE_PRUEBA).matchEntireCell(true).findNext();
-      if (c) { r = c.getRow(); t = String(hoja.getRange(r, QC['CÓDIGO']).getValue()); }
+    var n = hoja.getLastRow();
+    var c = n > 1 ? hoja.getRange(2, QC['NOMBRE'], n - 1, 1).createTextFinder(QUIZ_NOMBRE_PRUEBA).matchEntireCell(true).findNext() : null;
+    if (c) {
+      props.deleteProperty('quiz_' + String(hoja.getRange(c.getRow(), QC['CÓDIGO']).getValue()));
+      hoja.deleteRow(c.getRow());
     }
-    if (d.borrar) {
-      if (r) { hoja.deleteRow(r); props.deleteProperty('quiz_' + t); }
-      return { ok: true, borrado: !!r };
-    }
-    if (!r) {
-      t = quizCodigoNuevo_();
-      quizAgregarFila_(hoja, t, QUIZ_NOMBRE_PRUEBA, '', 'prueba@quiz');
-      r = hoja.getLastRow();
-    }
-    var v = /^[ABC]$/.test(d.version || '') ? d.version : null;
-    props.setProperty('quiz_' + t, JSON.stringify({ t: t, nombre: 'Prueba', email: 'prueba@quiz', estado: 'nuevo', prueba: true, forzarV: v }));
-    hoja.getRange(r, QC['ESTADO'], 1, 9).setValues([['Sin empezar', '', '', '', '', '', '', '', '']]);
-    hoja.getRange(r, QC['D2']).setValue('');
-    hoja.getRange(r, QC['D3']).setValue('');
-    hoja.getRange(r, QC['DETALLE']).setValue('');
+    if (borrar) return { ok: true, borrado: !!c };
+    var t = quizCodigoNuevo_();
+    quizAgregarFila_(hoja, t, QUIZ_NOMBRE_PRUEBA, '', 'prueba@quiz');
+    props.setProperty('quiz_' + t, JSON.stringify({ t: t, nombre: 'Prueba', email: 'prueba@quiz', estado: 'nuevo', prueba: true, perfil: true }));
     return { ok: true, link: QUIZ_LINK + t, t: t };
   } finally {
     lock.releaseLock();

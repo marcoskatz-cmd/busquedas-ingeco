@@ -115,12 +115,13 @@
 
   <section class="tarjeta" id="vBienvenida" hidden>
     <h2>Hola, <span class="nombre"></span></h2>
-    <p>Gracias por postularte. Este cuestionario nos ayuda a conocer cómo resolvés problemas del día a día del puesto.</p>
+    <p>INGECO es una empresa de construcción vial de Tucumán. Hace rutas y calles en el NOA con su propia flota: camiones, retroexcavadoras, motoniveladoras, rodillos y otras máquinas pesadas, que trabajan en obras alejadas del taller central. El encargado/a de mantenimiento organiza el taller, el mantenimiento preventivo, los repuestos y los registros de cada equipo.</p>
+    <p>En cada pregunta, imaginate en ese puesto.</p>
     <ul class="lista">
-      <li>Son <b id="bTotal">12</b> preguntas: <b id="bMc">9</b> para elegir una opción y <b id="bDev">3</b> para escribir con tus palabras.</li>
+      <li>Son <b id="bTotal">16</b> preguntas: <b id="bMc">12</b> para elegir una opción y <b id="bDev">4</b> para escribir con tus palabras.</li>
       <li>Lleva unos <b id="bMin">30</b> minutos. Cada pregunta tiene su tiempo, que vas a ver arriba.</li>
       <li>Va una pregunta por vez y no se puede volver atrás. Si se termina el tiempo, pasa sola a la siguiente.</li>
-      <li>No hay respuestas perfectas: elegí lo que harías vos en el trabajo.</li>
+      <li>No hay respuestas correctas ni incorrectas: elegí la que más se parece a lo que harías vos.</li>
       <li>Se registra si salís de esta página. En las preguntas para escribir no se puede pegar texto.</li>
       <li>Si se corta internet o se cierra la página, volvé a abrir el mismo link y seguís donde estabas. El tiempo sigue corriendo igual.</li>
     </ul>
@@ -128,15 +129,29 @@
     <div class="confirmar" id="confirmarEmpezar" hidden>
       <p>¿Tenés unos 30 minutos tranquilos ahora? Cuando empezás, el tiempo corre y no se puede pausar.</p>
       <button class="boton" id="empezarSi" type="button">Sí, empezar ahora</button>
-      <button class="boton secundario" id="empezarNo" type="button">Todavía no, lo hago más tarde</button>
+      <button class="boton secundario" id="empezarNo" type="button">Todavía no</button>
     </div>
+  </section>
+
+  <section class="tarjeta centro" id="vEspera" hidden>
+    <h2>Hola, <span class="nombre"></span></h2>
+    <p>El cuestionario se habilita <b id="eCuando"></b>. Podés entrar hasta las <b id="eHasta"></b>.</p>
+    <p>Falta: <b id="eFalta"></b></p>
+    <p>Lleva unos 30 minutos y es por tiempo. Dejá esta página abierta o volvé a abrir el mismo link a esa hora.</p>
+  </section>
+
+  <section class="tarjeta centro" id="vCerrado" hidden>
+    <h2>El horario para entrar ya terminó</h2>
+    <p>Hola, <span class="nombre"></span>. Se podía empezar hasta las <b id="cHasta"></b>.</p>
+    <p>Si tuviste un problema para entrar, respondé el mail que te mandamos.</p>
   </section>
 
   <section class="tarjeta" id="vParte2" hidden>
     <h2>Parte 2: preguntas para escribir</h2>
     <ul class="lista">
-      <li>Son <b id="p2Cant">3</b> preguntas. Tenés <b id="p2Min">5</b> minutos para cada una.</li>
-      <li>Escribí como lo harías vos, en tus palabras. No hace falta que sea prolijo. Hasta <b id="p2Max">800</b> caracteres.</li>
+      <li>Son <b id="p2Cant">4</b> preguntas. Las tres primeras tienen 5 minutos y hasta 800 caracteres.</li>
+      <li>La última tiene 3 minutos y hasta 400 caracteres: elegí lo más importante.</li>
+      <li>Escribí como lo harías vos, en tus palabras. No hace falta que sea prolijo.</li>
       <li>No se puede pegar texto.</li>
       <li>Si se termina el tiempo, se guarda lo que hayas escrito hasta ese momento.</li>
     </ul>
@@ -198,7 +213,7 @@
   var afueraDesde = 0;
   var ultimoBorrador = '', largoPrevio = 0, relojId = 0, borradorId = 0;
 
-  var vistas = ['vCargando', 'vError', 'vBienvenida', 'vParte2', 'vPregunta', 'vFin'];
+  var vistas = ['vCargando', 'vError', 'vEspera', 'vCerrado', 'vBienvenida', 'vParte2', 'vPregunta', 'vFin'];
   function mostrar(id) { vistas.forEach(function (v) { $(v).hidden = v !== id; }); window.scrollTo(0, 0); }
 
   function llamar(datos, intentos) {
@@ -241,11 +256,17 @@
     var mismaPregunta = estado && estado.estado === 'pregunta' && r.estado === 'pregunta' && r.idx === estado.idx;
     estado = r;
     document.querySelectorAll('.nombre').forEach(function (e) { e.textContent = r.nombre || ''; });
-    if (r.estado === 'nuevo') {
+    clearInterval(esperaId);
+    if (r.estado === 'espera') {
+      $('eCuando').textContent = r.cuando; $('eHasta').textContent = r.hasta;
+      esperar(r.faltanMs); mostrar('vEspera');
+    } else if (r.estado === 'cerrado') {
+      $('cHasta').textContent = r.hasta; mostrar('vCerrado');
+    } else if (r.estado === 'nuevo') {
       $('bTotal').textContent = r.total; $('bMc').textContent = r.nMc; $('bDev').textContent = r.nDev; $('bMin').textContent = r.minutos;
       mostrar('vBienvenida');
     } else if (r.estado === 'parte2') {
-      $('p2Cant').textContent = r.nDev; $('p2Min').textContent = r.minutosDev; $('p2Max').textContent = r.maxDev;
+      $('p2Cant').textContent = r.nDev;
       pararReloj(); mostrar('vParte2');
     } else if (r.estado === 'fin') {
       pararReloj(); mostrar('vFin');
@@ -258,6 +279,19 @@
       }
       pintarPregunta(r);
     }
+  }
+
+  // Cuenta regresiva hasta que se habilita. Al llegar a cero abre sola, con unos segundos al azar para no entrar todos juntos.
+  var esperaId = 0;
+  function esperar(ms) {
+    var fin = Date.now() + ms, abrir = fin + 500 + Math.random() * 5000;
+    function tic() {
+      var s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+      var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      $('eFalta').textContent = d ? d + (d === 1 ? ' día' : ' días') + ' y ' + h + ' h' : h ? h + ' h ' + m + ' min' : m + ' min ' + ('0' + s % 60).slice(-2) + ' s';
+      if (Date.now() >= abrir) { clearInterval(esperaId); llamar({ accion: 'quizEstado' }).then(procesar); }
+    }
+    esperaId = setInterval(tic, 1000); tic();
   }
 
   function error(msg) { pararReloj(); $('errorTexto').textContent = msg; mostrar('vError'); }
