@@ -6,6 +6,8 @@
  *
  * - Lo rinden solo los postulantes marcados en VERDE en la pestaña Postulaciones (quizSincronizar los pasa a la
  *   pestaña QUIZ PERFILES con su link personal; se conserva el código que ya tenían en la pestaña QUIZ).
+ * - Antes de empezar hay que aceptar el uso de los datos (quizAceptar): queda la fecha y hora en ACEPTÓ DATOS y sin
+ *   eso el servidor no deja empezar. La pregunta de práctica vive solo en la página: no llega acá.
  * - Se habilita solo en QUIZ_HORARIO. Se entra hasta ultimoIngreso; quien ya empezó puede terminar hasta cierre.
  * - El tiempo lo controla el servidor: si vence una pregunta queda sin responder (en las de desarrollo se guarda lo
  *   último que se escribió) y sigue la próxima. Una por vez, sin volver atrás; opciones mezcladas para cada uno.
@@ -14,10 +16,10 @@
  */
 
 var QUIZ_HORARIO = {
-  abre: '2026-12-30T19:00:00-03:00',
-  ultimoIngreso: '2026-12-30T19:30:00-03:00',
-  cierre: '2026-12-30T20:05:00-03:00', // 5 minutos de margen para quien entra a las 19:30
-  texto: 'el miércoles 30/12 a las 19:00',
+  abre: '2027-01-04T19:00:00-03:00',
+  ultimoIngreso: '2027-01-04T19:30:00-03:00',
+  cierre: '2027-01-04T20:05:00-03:00', // 5 minutos de margen para quien entra a las 19:30
+  texto: 'el lunes 4/01 a las 19:00',
   textoIngreso: '19:30'
 };
 var QUIZ_HOJA = 'QUIZ PERFILES';
@@ -25,8 +27,8 @@ var QUIZ_HOJA_VIEJA = 'QUIZ';
 var QUIZ_LINK = 'https://trabajo.ingecosa.com.ar/quiz/?c=';
 var QUIZ_COLS = ['NOMBRE', 'CELULAR', 'ESTADO', 'EMPEZÓ', 'TERMINÓ', 'MINUTOS', 'PERFIL', 'PLANIFICADOR', 'EJECUTOR',
   'ANALISTA', 'COORDINADOR', 'SIN RESPONDER', 'SALIDAS DE LA PÁGINA', 'PEGADO / SALTOS', 'D1', 'D2', 'D3', 'D4',
-  'DETALLE', 'NOTAS', 'LINK', 'CÓDIGO', 'EMAIL'];
-var QUIZ_ANCHOS = [190, 140, 150, 100, 100, 75, 230, 105, 90, 90, 115, 95, 150, 150, 320, 320, 320, 320, 420, 220, 120, 100, 200];
+  'DETALLE', 'NOTAS', 'LINK', 'CÓDIGO', 'EMAIL', 'ACEPTÓ DATOS'];
+var QUIZ_ANCHOS = [190, 140, 150, 100, 100, 75, 230, 105, 90, 90, 115, 95, 150, 150, 320, 320, 320, 320, 420, 220, 120, 100, 200, 130];
 var QC = {}; QUIZ_COLS.forEach(function (c, i) { QC[c] = i + 1; });
 var QUIZ_PERFIL = { P: 'Planificador', E: 'Ejecutor', A: 'Analista', C: 'Coordinador' };
 var QUIZ_GRACIA_MS = { mc: 8000, dev: 20000 }; // margen por la demora de la red al enviar justo al final
@@ -79,13 +81,22 @@ function quizPaso_(st, d, ahora, conHorario) {
     var primer = quizPrimerNombre_(st);
     var abre = new Date(QUIZ_HORARIO.abre).getTime();
     if (ahora < abre) return { ok: true, estado: 'espera', nombre: primer, cuando: QUIZ_HORARIO.texto, hasta: QUIZ_HORARIO.textoIngreso, faltanMs: abre - ahora };
-    if (ahora > new Date(QUIZ_HORARIO.ultimoIngreso).getTime()) return { ok: true, estado: 'cerrado', nombre: primer, hasta: QUIZ_HORARIO.textoIngreso };
+    // Quien aceptó a tiempo puede terminar de leer las instrucciones y la práctica aunque pase la hora de ingreso.
+    if (ahora > new Date(st.acepto ? QUIZ_HORARIO.cierre : QUIZ_HORARIO.ultimoIngreso).getTime()) return { ok: true, estado: 'cerrado', nombre: primer, hasta: QUIZ_HORARIO.textoIngreso };
   }
 
   var aviso = '';
-  if (d.accion === 'quizSeguir') {
-    if (st.estado === 'nuevo') quizEmpezar_(st, ahora);
-    else if (st.estado === 'curso') {
+  if (d.accion === 'quizAceptar') {
+    if (st.estado === 'nuevo' && !st.acepto) {
+      if (d.acepto !== true) return { ok: false, error: 'Para seguir tenés que marcar la casilla de aceptación.' };
+      st.acepto = ahora;
+      st.sucio = true;
+    }
+  } else if (d.accion === 'quizSeguir') {
+    if (st.estado === 'nuevo') {
+      if (!st.acepto) return { ok: false, error: 'Antes de empezar tenés que aceptar el uso de tus datos. Tocá "Probar de nuevo".' };
+      quizEmpezar_(st, ahora);
+    } else if (st.estado === 'curso') {
       quizVencidas_(st, ahora, conHorario);
       if (st.estado === 'curso' && !st.inicio[st.actual]) st.inicio[st.actual] = ahora;
     }
@@ -102,7 +113,7 @@ function quizPaso_(st, d, ahora, conHorario) {
         var r = quizLeer_(st, st.actual, d.r);
         if (r.error) return { ok: false, error: r.error };
         quizRegistrar_(st, st.actual, r, ahora);
-      } else {
+      } else if (!quizYaRegistrada_(st, d)) {
         aviso = 'Esa respuesta llegó cuando ya se había terminado el tiempo.';
       }
     }
@@ -119,6 +130,15 @@ function quizPaso_(st, d, ahora, conHorario) {
   var resp = quizVista_(st, ahora);
   if (aviso) resp.aviso = aviso;
   return resp;
+}
+
+/**
+ * Con mala señal la respuesta puede quedar guardada y perderse solo la contestación: la página la manda de nuevo.
+ * Ese reintento no llegó tarde, así que no hay que avisarle al candidato que se le terminó el tiempo.
+ */
+function quizYaRegistrada_(st, d) {
+  var previa = st.resp[Number(d.idx)];
+  return d.nada === true || !!(previa && !previa.vencida);
 }
 
 function quizEmpezar_(st, ahora) {
@@ -203,10 +223,7 @@ function quizPrimerNombre_(st) {
 function quizVista_(st, ahora) {
   var primer = quizPrimerNombre_(st), Q = PERFILES_QUIZ;
   var total = Q.mc.length + Q.dev.length;
-  if (st.estado === 'nuevo') {
-    var minutos = Math.round((Q.mc.concat(Q.dev).reduce(function (s, q) { return s + q.seg; }, 0)) / 60);
-    return { ok: true, estado: 'nuevo', nombre: primer, total: total, nMc: Q.mc.length, nDev: Q.dev.length, minutos: minutos };
-  }
+  if (st.estado === 'nuevo') return { ok: true, estado: 'nuevo', nombre: primer, acepto: !!st.acepto };
   if (st.estado === 'fin') return { ok: true, estado: 'fin', nombre: primer };
 
   var idx = st.actual, o = st.orden[idx];
@@ -251,7 +268,7 @@ function quizHoja_() {
   var cfg = asegurarSetup_();
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   var hoja = ss.getSheetByName(QUIZ_HOJA);
-  if (hoja) return hoja;
+  if (hoja) { quizColumnaAcepto_(hoja); return hoja; }
   hoja = ss.insertSheet(QUIZ_HOJA);
   if (hoja.getMaxColumns() < QUIZ_COLS.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), QUIZ_COLS.length - hoja.getMaxColumns());
   hoja.getRange(1, 1, 1, QUIZ_COLS.length).setValues([QUIZ_COLS])
@@ -270,7 +287,20 @@ function quizHoja_() {
     'Saltos: veces que apareció mucho texto de golpe (más de 30 letras juntas); un dictado por voz también puede dar un salto.');
   hoja.getRange(1, QC['SALIDAS DE LA PÁGINA']).setNote('Veces que salió de la página del cuestionario (cambió de pestaña o de aplicación) y cuánto tiempo estuvo afuera en total.');
   hoja.getRange(1, QC['DETALLE']).setNote('Pregunta por pregunta: perfil, tiempo usado y qué eligió. Sirve para repreguntar en la entrevista.');
+  quizColumnaAcepto_(hoja);
   return hoja;
+}
+
+/** Deja lista la columna ACEPTÓ DATOS, también si la pestaña se creó antes de que existiera. Va última para no mover las demás. */
+function quizColumnaAcepto_(hoja) {
+  var c = QC['ACEPTÓ DATOS'];
+  if (hoja.getMaxColumns() < c) hoja.insertColumnsAfter(hoja.getMaxColumns(), c - hoja.getMaxColumns());
+  var titulo = hoja.getRange(1, c);
+  if (titulo.getNote()) return;
+  titulo.setValue('ACEPTÓ DATOS').setFontWeight('bold').setFontColor('#ffffff').setBackground('#1e3a8a').setWrap(true).setVerticalAlignment('middle')
+    .setNote('Fecha y hora en que aceptó el uso de sus datos para este proceso de selección (Ley 25.326). Sin aceptar no puede empezar.');
+  hoja.setColumnWidth(c, QUIZ_ANCHOS[c - 1]);
+  hoja.getRange(2, c, hoja.getMaxRows() - 1, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss').setVerticalAlignment('top');
 }
 
 /** ¿El color de fondo (#rrggbb) es verde? Sirve para cualquier tono; el amarillo y el rojo no pasan. */
@@ -381,6 +411,8 @@ function quizVolcar_(st, ahora) {
   var hoja = quizHoja_();
   var r = quizFilaDe_(hoja, st.t);
   if (!r) throw new Error('Fila no encontrada en ' + QUIZ_HOJA);
+  if (st.acepto) hoja.getRange(r, QC['ACEPTÓ DATOS']).setValue(new Date(st.acepto));
+  if (st.estado === 'nuevo') { hoja.getRange(r, QC['ESTADO']).setValue('Aceptó, sin empezar'); return; }
   var bloque = quizBloque_(st, ahora);
   hoja.getRange(r, QC['ESTADO'], 1, bloque.length).setValues([bloque]);
 }
@@ -391,7 +423,7 @@ function quizVolcarTodo() {
   Object.keys(todas).forEach(function (k) {
     if (k.indexOf('quiz_') !== 0) return;
     var st = JSON.parse(todas[k]);
-    if (!st.perfil || st.estado === 'nuevo') return;
+    if (!st.perfil || (st.estado === 'nuevo' && !st.acepto)) return;
     if (st.estado === 'curso') {
       quizVencidas_(st, ahora, !st.prueba);
       delete st.sucio;

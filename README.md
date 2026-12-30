@@ -11,6 +11,7 @@ Formulario de postulación para búsquedas laborales: **https://trabajo.ingecosa
 - `docs/quiz/` — página del cuestionario; `Quiz.gs` — mecánica y horario (`QUIZ_HORARIO`).
 - `privado/QuizPerfiles.gs` — preguntas y perfil de cada opción (no va al repo).
 - Lo rinden los postulantes en verde de la pestaña Postulaciones; resultados en la pestaña QUIZ PERFILES.
+- Antes de empezar aceptan el uso de sus datos (columna ACEPTÓ DATOS) y hacen una pregunta de práctica que no se guarda.
 - `crearLinkDePrueba` (editor de Apps Script) da un link sin horario. Después del cierre, correr `quizVolcarTodo`.
 
 ## Deploy

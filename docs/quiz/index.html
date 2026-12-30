@@ -43,7 +43,10 @@
   .boton { display: block; width: 100%; font: 700 20px/1 var(--display); letter-spacing: .02em; color: #fff; background: var(--azul);
     border: 0; border-radius: 12px; padding: 18px; cursor: pointer; margin-top: 18px; }
   .boton:disabled { background: #b9bfd0; cursor: not-allowed; }
-  .boton.secundario { background: #fff; color: var(--azul); border: 1.5px solid var(--linea-fuerte); margin-top: 10px; }
+  .casilla { display: flex; gap: 12px; align-items: flex-start; margin-top: 18px; padding: 14px; border: 1.5px solid var(--linea-fuerte); border-radius: 12px; font-weight: 600; cursor: pointer; }
+  .casilla input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--azul); cursor: pointer; }
+  .casilla:has(input:checked) { border-color: var(--azul); background: var(--azul-suave); }
+  a { color: var(--azul); overflow-wrap: anywhere; }
   .confirmar { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--ambar-suave); border: 1.5px solid var(--ambar); }
   .confirmar p { font-weight: 600; color: var(--tinta); margin: 0; }
   .confirmar .boton { margin-top: 12px; }
@@ -113,25 +116,58 @@
     <button class="boton" id="reintentar" type="button">Probar de nuevo</button>
   </section>
 
-  <section class="tarjeta" id="vBienvenida" hidden>
+  <section class="tarjeta" id="vConsentimiento" hidden>
     <h2>Hola, <span class="nombre"></span></h2>
+    <p><b>Antes de empezar.</b> Este cuestionario forma parte del proceso de selección para el puesto de Encargado/a de Mantenimiento de INGECO S.A. Tus respuestas se usan solo para conocer tu forma de trabajar y preparar la entrevista.</p>
+    <ul class="lista">
+      <li><b>Responsable de los datos:</b> INGECO S.A., Gral. Paz 576, piso 16, San Miguel de Tucumán.</li>
+      <li><b>Quién ve tus respuestas:</b> solo las personas de INGECO que llevan esta búsqueda. No se comparten con otras empresas.</li>
+      <li><b>Cuánto tiempo se guardan:</b> hasta 12 meses desde el cierre de la búsqueda. Después se borran.</li>
+      <li><b>Es voluntario.</b> Si no aceptás, no podemos seguir con tu postulación en esta etapa.</li>
+      <li><b>Tus derechos:</b> podés pedir ver, corregir o borrar tus datos escribiendo a <a href="mailto:mantenimiento@grupoingeco.com.ar">mantenimiento@grupoingeco.com.ar</a>. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326.</li>
+    </ul>
+    <label class="casilla"><input type="checkbox" id="acepto"><span>Leí esta información y acepto que INGECO use mis respuestas para este proceso de selección.</span></label>
+    <button class="boton" id="empezar" type="button" disabled>Empezar</button>
+  </section>
+
+  <section class="tarjeta" id="vInstrucciones" hidden>
+    <h2>Cómo es el cuestionario</h2>
     <p>INGECO es una empresa de construcción vial de Tucumán. Hace rutas y calles en el NOA con su propia flota: camiones, retroexcavadoras, motoniveladoras, rodillos y otras máquinas pesadas, que trabajan en obras alejadas del taller central. El encargado/a de mantenimiento organiza el taller, el mantenimiento preventivo, los repuestos y los registros de cada equipo.</p>
     <p>En cada pregunta, imaginate en ese puesto.</p>
     <ul class="lista">
-      <li>Son <b id="bTotal">16</b> preguntas: <b id="bMc">12</b> para elegir una opción y <b id="bDev">4</b> para escribir con tus palabras.</li>
-      <li>Lleva unos <b id="bMin">30</b> minutos. Cada pregunta tiene su tiempo, que vas a ver arriba.</li>
-      <li>Va una pregunta por vez y no se puede volver atrás. Si se termina el tiempo, pasa sola a la siguiente.</li>
-      <li>No hay respuestas correctas ni incorrectas: elegí la que más se parece a lo que harías vos.</li>
+      <li>Son <b>12 preguntas</b> de situaciones del puesto, con cuatro opciones cada una, y <b>4 preguntas para escribir</b> con tus palabras. Dura unos <b>30 minutos</b>.</li>
+      <li>No hay respuestas correctas ni incorrectas: elegí la opción que más se parece a lo que harías vos, no la que creés que esperamos.</li>
+      <li>Cada pregunta tiene su tiempo, que ves en pantalla. Si se termina, pasa a la siguiente. No se puede volver atrás ni pausar.</li>
+      <li>Usá una buena conexión. Si se corta o tenés un problema técnico, escribinos a <a href="mailto:mantenimiento@grupoingeco.com.ar">mantenimiento@grupoingeco.com.ar</a> en el momento.</li>
+      <li>Si necesitás alguna adaptación para responder, avisanos antes por ese mismo mail.</li>
       <li>Se registra si salís de esta página. En las preguntas para escribir no se puede pegar texto.</li>
       <li>Si se corta internet o se cierra la página, volvé a abrir el mismo link y seguís donde estabas. El tiempo sigue corriendo igual.</li>
     </ul>
-    <button class="boton" id="empezar" type="button">Empezar</button>
-    <div class="confirmar" id="confirmarEmpezar" hidden>
-      <p>¿Tenés unos 30 minutos tranquilos ahora? Cuando empezás, el tiempo corre y no se puede pausar.</p>
-      <button class="boton" id="empezarSi" type="button">Sí, empezar ahora</button>
-      <button class="boton secundario" id="empezarNo" type="button">Todavía no</button>
-    </div>
+    <button class="boton" id="irPractica" type="button">Ir a la pregunta de práctica</button>
   </section>
+
+  <div id="vPractica" hidden>
+    <div class="barra">
+      <div class="fila">
+        <span class="num">Práctica · no suma</span>
+        <span class="reloj" id="prReloj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span id="prRelojTxt">0:30</span></span>
+      </div>
+      <div class="tiempo" id="prTiempo"><i id="prTiempoBarra"></i></div>
+    </div>
+    <section class="tarjeta">
+      <p class="enunciado sin-copiar">Llegás al taller y hay dos mensajes sin leer. ¿Cuál abrís primero?</p>
+      <p class="indicacion">Elegí una opción.</p>
+      <div class="opciones sin-copiar" id="prOpciones">
+        <button class="opcion" type="button" aria-pressed="false"><span class="marca"></span><span>El del responsable de una obra</span></button>
+        <button class="opcion" type="button" aria-pressed="false"><span class="marca"></span><span>El de un proveedor</span></button>
+      </div>
+      <button class="boton" id="prConfirmar" type="button" disabled>Confirmar respuesta</button>
+      <div class="confirmar" id="prFin" hidden>
+        <p><span id="prMensaje"></span> Ahora empieza el cuestionario: desde que toques el botón corre el tiempo de la pregunta 1 y no se puede pausar.</p>
+        <button class="boton" id="empezarSi" type="button">Empezar la pregunta 1</button>
+      </div>
+    </section>
+  </div>
 
   <section class="tarjeta centro" id="vEspera" hidden>
     <h2>Hola, <span class="nombre"></span></h2>
@@ -213,7 +249,7 @@
   var afueraDesde = 0;
   var ultimoBorrador = '', largoPrevio = 0, relojId = 0, borradorId = 0;
 
-  var vistas = ['vCargando', 'vError', 'vEspera', 'vCerrado', 'vBienvenida', 'vParte2', 'vPregunta', 'vFin'];
+  var vistas = ['vCargando', 'vError', 'vEspera', 'vCerrado', 'vConsentimiento', 'vInstrucciones', 'vPractica', 'vParte2', 'vPregunta', 'vFin'];
   function mostrar(id) { vistas.forEach(function (v) { $(v).hidden = v !== id; }); window.scrollTo(0, 0); }
 
   function llamar(datos, intentos) {
@@ -241,7 +277,13 @@
     return l;
   }
 
+  // El cuestionario solo avanza: sirve para descartar contestaciones viejas que llegan tarde por la red.
+  function avance(e) {
+    return e.estado === 'fin' ? 1e6 : e.estado === 'pregunta' ? e.idx : e.estado === 'parte2' ? e.n - 1.5 : -1;
+  }
+
   function procesar(r) {
+    if (r && r.ok && estado && avance(r) < avance(estado)) return;
     enviando = false;
     if (!r || !r.ok) {
       if (r && r.invalido) return error(r.error);
@@ -263,8 +305,7 @@
     } else if (r.estado === 'cerrado') {
       $('cHasta').textContent = r.hasta; mostrar('vCerrado');
     } else if (r.estado === 'nuevo') {
-      $('bTotal').textContent = r.total; $('bMc').textContent = r.nMc; $('bDev').textContent = r.nDev; $('bMin').textContent = r.minutos;
-      mostrar('vBienvenida');
+      mostrar(r.acepto ? 'vInstrucciones' : 'vConsentimiento');
     } else if (r.estado === 'parte2') {
       $('p2Cant').textContent = r.nDev;
       pararReloj(); mostrar('vParte2');
@@ -441,9 +482,11 @@
     var v = $('texto').value;
     if (v === ultimoBorrador) return;
     ultimoBorrador = v;
+    var idx = estado.idx;
     llamar({ accion: 'quizBorrador', texto: v, keepalive: keepalive }, 0).then(function (r) {
       if (r && r.ok && r.estado === 'pregunta' && r.idx === estado.idx) ajustarReloj(r);
       else if (r && r.ok) procesar(r);
+      else if (estado && estado.idx === idx) ultimoBorrador = null; // no se guardó: se reintenta en la próxima vuelta
     });
   }
   borradorId = setInterval(function () { guardarBorrador(false); }, 15000);
@@ -516,12 +559,46 @@
   }
 
   // ---------- Arranque ----------
-  $('empezar').addEventListener('click', function () { $('empezar').hidden = true; $('confirmarEmpezar').hidden = false; });
-  $('empezarNo').addEventListener('click', function () { $('confirmarEmpezar').hidden = true; $('empezar').hidden = false; });
+  $('acepto').addEventListener('change', function () { $('empezar').disabled = !this.checked; });
+  $('empezar').addEventListener('click', function () {
+    if (!$('acepto').checked) return;
+    this.disabled = true; this.innerHTML = '<span class="girando"></span>Preparando…';
+    var b = this;
+    llamar({ accion: 'quizAceptar', acepto: true }).then(function (r) { b.disabled = !$('acepto').checked; b.textContent = 'Empezar'; procesar(r); });
+  });
+
+  // Práctica: vive solo en la página, no se manda ni se guarda nada.
+  var PRACTICA_SEG = 30, practicaId = 0;
+  $('irPractica').addEventListener('click', function () {
+    var fin = performance.now() + PRACTICA_SEG * 1000;
+    marcarPractica(null);
+    $('prConfirmar').hidden = false; $('prFin').hidden = true;
+    mostrar('vPractica');
+    function tic() {
+      var resta = Math.max(0, fin - performance.now()), s = Math.ceil(resta / 1000), poco = s <= 15;
+      $('prRelojTxt').textContent = '0:' + ('0' + s).slice(-2);
+      $('prTiempoBarra').style.width = resta / (PRACTICA_SEG * 10) + '%';
+      $('prReloj').classList.toggle('poco', poco); $('prTiempo').classList.toggle('poco', poco);
+      if (resta <= 0) terminarPractica('Se terminó el tiempo de la práctica: en el cuestionario, ahí pasa sola a la siguiente.');
+    }
+    clearInterval(practicaId); practicaId = setInterval(tic, 250); tic();
+  });
+  function marcarPractica(elegida) {
+    [].forEach.call($('prOpciones').children, function (b) { b.disabled = false; b.setAttribute('aria-pressed', b === elegida ? 'true' : 'false'); });
+    $('prConfirmar').disabled = !elegida;
+  }
+  [].forEach.call($('prOpciones').children, function (b) { b.addEventListener('click', function () { marcarPractica(b); }); });
+  $('prConfirmar').addEventListener('click', function () { terminarPractica('Listo, así se responde.'); });
+  function terminarPractica(mensaje) {
+    clearInterval(practicaId);
+    [].forEach.call($('prOpciones').children, function (b) { b.disabled = true; });
+    $('prMensaje').textContent = mensaje;
+    $('prConfirmar').hidden = true; $('prFin').hidden = false;
+  }
   $('empezarSi').addEventListener('click', function () {
     this.disabled = true; this.innerHTML = '<span class="girando"></span>Preparando…';
     var b = this;
-    llamar({ accion: 'quizSeguir' }).then(function (r) { b.disabled = false; b.textContent = 'Sí, empezar ahora'; procesar(r); });
+    llamar({ accion: 'quizSeguir' }).then(function (r) { b.disabled = false; b.textContent = 'Empezar la pregunta 1'; procesar(r); });
   });
   $('seguirParte2').addEventListener('click', function () {
     this.disabled = true; this.innerHTML = '<span class="girando"></span>Preparando…';
@@ -533,6 +610,7 @@
   function cargar() {
     if (!/^[a-f0-9]{20}$/.test(codigo)) return error('Este link no es válido. Revisá que lo hayas copiado completo del mensaje que te mandamos.');
     mostrar('vCargando');
+    clearInterval(practicaId);
     estado = null;
     llamar({ accion: 'quizEstado' }).then(procesar);
   }
