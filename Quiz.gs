@@ -39,6 +39,7 @@ function quizAccion_(d) {
   if (typeof PERFILES_QUIZ === 'undefined') return { ok: false, error: 'El cuestionario no está disponible en este momento.' };
   if (d.accion === 'quizSincronizar') return { ok: true, nuevos: quizSincronizar_() };
   if (d.accion === 'quizPrueba') return quizPrueba_(d);
+  if (d.accion === 'quizFicha') return quizClaveOk_(d) ? quizFicha_() : { ok: false, error: 'Clave incorrecta.' }; // ver QuizFicha.gs
 
   var t = String(d.t || '');
   if (!/^[a-f0-9]{20}$/.test(t)) return { ok: false, invalido: true, error: QUIZ_ERR_LINK };
@@ -441,9 +442,11 @@ function recortar_(s, n) { s = String(s || ''); return s.length > n ? s.slice(0,
 
 /** Link de prueba reiniciable, sin horario (para Marcos y para probar el sistema). Pide la clave privada. */
 function quizPrueba_(d) {
-  if (typeof QUIZ_CLAVE_PRUEBA === 'undefined' || String(d.clave || '') !== QUIZ_CLAVE_PRUEBA) return { ok: false, error: 'Clave incorrecta.' };
+  if (!quizClaveOk_(d)) return { ok: false, error: 'Clave incorrecta.' };
   return quizLinkPrueba_(!!d.borrar);
 }
+
+function quizClaveOk_(d) { return typeof QUIZ_CLAVE_PRUEBA !== 'undefined' && String(d.clave || '') === QUIZ_CLAVE_PRUEBA; }
 
 /** Desde el editor de Apps Script: deja el link de prueba listo para usar y lo muestra en el registro. */
 function crearLinkDePrueba() { console.log(quizLinkPrueba_(false).link); }
