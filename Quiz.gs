@@ -62,7 +62,7 @@ function quizAccion_(d) {
           var r = quizCorregir_(st, st.actual, d.r);
           if (r.error) return { ok: false, error: r.error };
           quizRegistrar_(st, st.actual, r, ahora);
-        } else {
+        } else if (!quizYaRegistrada_(st, d)) {
           aviso = 'Esa respuesta llegó cuando ya se había terminado el tiempo.';
         }
       }
@@ -86,6 +86,15 @@ function quizAccion_(d) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Con mala señal la respuesta puede quedar guardada y perderse solo la contestación: la página la manda de nuevo.
+ * Ese reintento no llegó tarde, así que no hay que avisarle al candidato que se le terminó el tiempo.
+ */
+function quizYaRegistrada_(st, d) {
+  var previa = st.resp[Number(d.idx)];
+  return d.nada === true || !!(previa && !previa.vencida);
 }
 
 function quizEmpezar_(st, ahora) {

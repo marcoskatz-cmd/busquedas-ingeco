@@ -226,7 +226,13 @@
     return l;
   }
 
+  // El cuestionario solo avanza: sirve para descartar contestaciones viejas que llegan tarde por la red.
+  function avance(e) {
+    return e.estado === 'fin' ? 1e6 : e.estado === 'pregunta' ? e.idx : e.estado === 'parte2' ? e.n - 1.5 : -1;
+  }
+
   function procesar(r) {
+    if (r && r.ok && estado && avance(r) < avance(estado)) return;
     enviando = false;
     if (!r || !r.ok) {
       if (r && r.invalido) return error(r.error);
@@ -407,9 +413,11 @@
     var v = $('texto').value;
     if (v === ultimoBorrador) return;
     ultimoBorrador = v;
+    var idx = estado.idx;
     llamar({ accion: 'quizBorrador', texto: v, keepalive: keepalive }, 0).then(function (r) {
       if (r && r.ok && r.estado === 'pregunta' && r.idx === estado.idx) ajustarReloj(r);
       else if (r && r.ok) procesar(r);
+      else if (estado && estado.idx === idx) ultimoBorrador = null; // no se guardó: se reintenta en la próxima vuelta
     });
   }
   borradorId = setInterval(function () { guardarBorrador(false); }, 15000);
